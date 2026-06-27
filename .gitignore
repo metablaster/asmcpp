@@ -1,0 +1,12 @@
+
+# Build directory
+/build
+
+# Intermediate directories
+/*/intermediate
+/book/*/intermediate
+
+# Intellisense directory
+/intellisense
+
+/ElfCrypter

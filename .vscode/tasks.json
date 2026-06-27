@@ -1,0 +1,1275 @@
+// https://code.visualstudio.com/docs/cpp/config-linux
+// https://code.visualstudio.com/docs/editor/tasks
+// https://code.visualstudio.com/docs/editor/tasks-appendix
+// https://code.visualstudio.com/api/extension-guides/task-provider
+// https://code.visualstudio.com/docs/editor/variables-reference
+// https://gcc.gnu.org/onlinedocs/gcc-9.1.0/gcc/Invoking-GCC.html
+// https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html
+{
+	"version": "2.0.0",
+	"type": "shell",
+	"isBackground": false,
+	"promptOnClose": true,
+	"echoCommand": true,
+	"options": {
+		"cwd": "${workspaceFolder}"
+	},
+	"presentation": {
+		"reveal": "always",
+		"panel": "shared",
+		"revealProblems": "onProblem",
+		"focus": true,
+		"echo": false,
+		"showReuseMessage": true,
+		// BUG: Will also clear echoed command
+		"clear": false,
+		"close": false,
+		"group": "build"
+	},
+	"group": {
+		"kind": "build",
+		"isDefault": false
+	},
+	"problemMatcher": [],
+	"linux": {
+		"problemMatcher": [
+			"$gcc"
+		],
+		"options": {
+			"shell": {
+				"executable": "/usr/bin/bash",
+				"args": [
+					"-c"
+				]
+			}
+		}
+	},
+	"windows": {
+		"problemMatcher": [
+			"$msCompile"
+		],
+		"options": {
+			"shell": {
+				"executable": "C:\\Windows\\System32\\cmd.exe",
+				// NOTE: Use only if not running VSCode from VSCode-Dev.bat (slower build)
+				// "args": [
+				// 	// Disables execution of AutoRun commands
+				// 	"/d",
+				// 	// Carries out the command specified by <string> and then exits the command processor
+				// 	"/c",
+				// 	"C:\\Program^ Files\\Microsoft^ Visual^ Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat",
+				// 	"&&"
+				// ]
+				"args": [
+					// Carries out the command specified by <string> and then exits the command processor
+					"/c"
+				]
+			}
+		}
+	},
+	"tasks": [
+		//
+		// Preparatory tasks
+		//
+		{
+			"label": "project: directory structure",
+			"detail": "Create build directory structure",
+			"command": "mkdir",
+			"linux": {
+				"args": [
+					"-p",
+					"-v",
+					"${input:buildDir}",
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}"
+				]
+			},
+			"windows": {
+				"args": [
+					"${input:buildDir}",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}"
+				],
+				"options": {
+					"shell": {
+						"executable": "C:\\Windows\\System32\\cmd.exe",
+						"args": [
+							"/c",
+							// HACK: The task will fail if other directory exists,
+							// it will also fail other directory exists (both must either exist or not exist)
+							// HACK: This also means if one project has dir structure then it won't be created for other projects
+							"if not exist ${input:buildDir}"
+						]
+					}
+				}
+			},
+			"presentation": {
+				"showReuseMessage": false,
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": []
+		},
+		{
+			"label": "cpp: precompiled header",
+			"detail": "Create precompiled C++ header",
+			"command": "${input:compiler}",
+			"linux": {
+				"args": [
+					// Compiler flags
+					"-c",
+					"-xc++-header",
+					"${input:compilerFixedFlags}",
+					"${input:compilerVariantFlags}",
+					"${input:compilerPlatformFlags}",
+					"${input:compilerOutputFlags}",
+					// Compiler defines
+					"${input:compilerFixedDefines}",
+					"${input:compilerVariantDefines}",
+					"${input:compilerTargetDefines}",
+					"${input:compilerCustomDefines}",
+					// Includes
+					"-I${workspaceFolder}/${input:projectName}/include",
+					// Inputs
+					"${workspaceFolder}/${input:projectName}/include/pch.hpp",
+					// Outputs
+					"-o",
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/pch.hpp.gch"
+				]
+			},
+			"windows": {
+				"args": [
+					// Precompiled header
+					"/Yc\"pch.hpp\"",
+					"/Fp\"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\pch.pch\"",
+					// Compiler flags
+					"${input:compilerFixedFlags}",
+					"${input:compilerVariantFlags}",
+					"${input:compilerPlatformFlags}",
+					"${input:compilerOutputFlags}",
+					// Compiler defines
+					"${input:compilerFixedDefines}",
+					"${input:compilerVariantDefines}",
+					"${input:compilerTargetDefines}",
+					"${input:compilerCustomDefines}",
+					// Includes
+					"/I${input:msvcBoostDir}",
+					"-I${workspaceFolder}\\${input:projectName}\\include",
+					// Inputs
+					"${workspaceFolder}\\${input:projectName}\\source\\pch.cxx",
+					// Outputs
+					"/Fo${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\pch.obj",
+					"/Fa${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\pch.asm"
+				]
+			},
+			"presentation": {
+				"showReuseMessage": false,
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"project: directory structure"
+				// "cpp: assembler listing"
+			]
+		},
+		//
+		// Assembler tasks
+		//
+		{
+			"label": "asm: assemble",
+			"detail": "Assemble current asm file",
+			"type": "shell",
+			"command": "${input:assembler}",
+			"linux": {
+				"args": [
+					// Assembler flags
+					"${input:assemblerVariantFlags}",
+					"${input:assemblerPlatformFlags}",
+					// Inputs
+					"${file}",
+					// Outputs
+					"-o",
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/${fileBasenameNoExtension}.o",
+					"-l",
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/${fileBasenameNoExtension}.lst"
+				],
+			},
+			"windows": {
+				"args": [
+					// Assembler flags
+					"${input:assemblerVariantFlags}",
+					"${input:assemblerPlatformFlags}",
+					// Inputs
+					"${file}",
+					// Outputs
+					"-o",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\${fileBasenameNoExtension}.obj",
+					"-l",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\${fileBasenameNoExtension}.lst"
+				],
+			},
+			"presentation": {
+				"showReuseMessage": true, // because no "Assembling: file.asm" output like for assemble all task
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"project: directory structure"
+			],
+			"problemMatcher": {
+				// The problem is owned by the asm language service
+				"owner": "asm",
+				// The file name for reported problems is relative to the opened folder
+				"fileLocation": "absolute",
+				// The actual pattern to match problems in the output.
+				"pattern": {
+					// The regular expression.
+					// Example syntax error to match:
+					// helloWorld.asm:23: error: implicit declaration
+					"regexp": "^(.*):(\\d+):\\s+(error|warning):\\s+(.*)$",
+					// The first match group matches the file name which is relative
+					"file": 1,
+					// The second match group matches the line on which the problem occurred
+					"line": 2,
+					// The third match group matches the problem's severity.
+					// If not specified, all problems are captured as errors.
+					"severity": 3,
+					// The fourth match group matches the message.
+					"message": 4
+				}
+				// TODO: How to have multiple patterns? one for cmd line error and another for syntax error
+				// {
+				// 	// Example command line error with nasm:
+				// 	// dwarf: fatal: more than one input file specified: /home/user/dev/GitHub/ASM/ASM Template/linux.asm
+				// 	"regexp": "^.*(fatal|warning|error):\\s((\\w|\\s)+):\\s.*?((\\w|\\s|-)+\\.[A-Za-z]{1,3})$",
+				// 	"file": 4,
+				// 	"severity": 1,
+				// 	"message": 2
+				// }
+				// 	// Example command line error with masm:
+				// 	// MASM : warning A4018:invalid command-line option : /W
+				// 	"regexp": "^MASM\s:\s(fatal|warning|error)\s(.*)$"
+			}
+		},
+		{
+			"label": "asm: assemble all",
+			"detail": "Assemble all asm files",
+			"type": "shell",
+			"linux": {
+				"command": "${workspaceFolder}/scripts/nasm.sh",
+				"args": [
+					"${input:assembler}",
+					"${workspaceFolder}/${input:projectName}",
+					"${input:configuration}",
+					"${input:platform}",
+					// Assembler flags
+					"${input:assemblerShVariantFlags}",
+					"${input:assemblerShPlatformFlags}"
+				],
+			},
+			"windows": {
+				"command": "${workspaceFolder}\\Scripts\\nasm.ps1",
+				"args": [
+					// Configuration
+					//"${input:Configuration}",
+					"Debug",
+					// Platform
+					//"${input:Platform}",
+					"x64",
+					// ProjectType
+					//"${input:ProjectType}",
+					"Console",
+					// ProjectDir
+					"${fileDirname}",
+					// VSCode is run from developer prompt
+					"-FromVS"
+				],
+			},
+			"options": {
+				"cwd": "${workspaceFolder}${/}${input:projectName}${/}intermediate${/}${input:configuration}${input:platform}"
+			},
+			"presentation": {
+				"showReuseMessage": false,
+				"revealProblems": "never"
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"project: directory structure"
+			],
+			"problemMatcher": {
+				"owner": "asm",
+				"fileLocation": "absolute",
+				"pattern": {
+					"regexp": "^(.*):(\\d+):\\s+(error|warning):\\s+(.*)$",
+					"file": 1,
+					"line": 2,
+					"severity": 3,
+					"message": 4
+				}
+			}
+		},
+		//
+		// Compiler tasks
+		//
+		{
+			"label": "cpp: compile file",
+			"detail": "Compile currently opened C++ file",
+			"command": "${input:compiler}",
+			"linux": {
+				// TODO: Not working if args split into "value" and "quoting"
+				"args": [
+					// Compiler flags
+					"-c",
+					"-xc++",
+					"${input:compilerFixedFlags}",
+					"${input:compilerVariantFlags}",
+					"${input:compilerPlatformFlags}",
+					"${input:compilerOutputFlags}",
+					// Compiler defines
+					"${input:compilerFixedDefines}",
+					"${input:compilerVariantDefines}",
+					"${input:compilerTargetDefines}",
+					"${input:compilerCustomDefines}",
+					// "-D COMPILE_ERROR_DLL",
+					// Includes
+					// NOTE: intermediateDir must be first to pick up precompiled header
+					"-I${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}",
+					"-I${workspaceFolder}/${input:projectName}/include",
+					"-I${workspaceFolder}",
+					// Inputs
+					"${file}",
+					// Outputs
+					"-o",
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/${fileBasenameNoExtension}.o"
+				]
+			},
+			"windows": {
+				"args": [
+					// Precompiled header
+					"/Yu\"pch.hpp\"",
+					"/Fp\"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\pch.pch\"",
+					// Compiler flags
+					"${input:compilerFixedFlags}",
+					"${input:compilerVariantFlags}",
+					"${input:compilerPlatformFlags}",
+					"${input:compilerOutputFlags}",
+					// Compiler defines
+					"${input:compilerFixedDefines}",
+					"${input:compilerVariantDefines}",
+					"${input:compilerTargetDefines}",
+					// TODO: Ensure dynamic boost linking for Linux in all compiler tasks
+					"${input:compilerCustomDefines}",
+					// HACK: This needs to be switched per project, similar for Linux above
+					// "/D COMPILE_ERROR_DLL",
+					"/D LINK_ERROR_DLL",
+					// Includes
+					"/I${input:msvcBoostDir}",
+					"/I${workspaceFolder}\\${input:projectName}\\include",
+					"/I${workspaceFolder}",
+					// Inputs
+					"${file}",
+					// Outputs
+					"/Fo${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\${fileBasenameNoExtension}.obj",
+					"/Fa${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\${fileBasenameNoExtension}.asm"
+				]
+			},
+			"presentation": {
+				"showReuseMessage": false,
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"project: directory structure"
+				// "cpp: precompiled header"
+				// "cpp: assembler listing"
+			]
+		},
+		{
+			"label": "cpp: compile all",
+			"detail": "Compile all C++ files",
+			"command": "${input:compiler}",
+			"linux": {
+				"args": [
+					// Compiler flags
+					"-c",
+					"-xc++",
+					"${input:compilerFixedFlags}",
+					"${input:compilerVariantFlags}",
+					"${input:compilerPlatformFlags}",
+					"${input:compilerOutputFlags}",
+					// Compiler defines
+					"${input:compilerFixedDefines}",
+					"${input:compilerVariantDefines}",
+					"${input:compilerTargetDefines}",
+					"${input:compilerCustomDefines}",
+					// "-D COMPILE_ERROR_DLL",
+					// Includes
+					"-I${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}",
+					"-I${workspaceFolder}/${input:projectName}/include",
+					"-I${workspaceFolder}",
+					// Inputs
+					"${workspaceFolder}/${input:projectName}/source/*.cpp"
+				]
+			},
+			"windows": {
+				"args": [
+					// Precompiled header
+					"/Yu\"pch.hpp\"",
+					"/Fp\"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\pch.pch\"",
+					// Compiler flags
+					"${input:compilerFixedFlags}",
+					"${input:compilerVariantFlags}",
+					"${input:compilerPlatformFlags}",
+					"${input:compilerOutputFlags}",
+					// Compiler defines
+					"${input:compilerFixedDefines}",
+					"${input:compilerVariantDefines}",
+					"${input:compilerTargetDefines}",
+					"${input:compilerCustomDefines}",
+					// "/D COMPILE_ERROR_DLL",
+					"/D LINK_ERROR_DLL",
+					// Includes
+					"/I${input:msvcBoostDir}",
+					"/I${workspaceFolder}\\${input:projectName}\\include",
+					"/I${workspaceFolder}",
+					// Inputs
+					"${workspaceFolder}\\${input:projectName}\\source\\*.cpp"
+				]
+			},
+			"options": {
+				"cwd": "${workspaceFolder}${/}${input:projectName}${/}intermediate${/}${input:configuration}${input:platform}"
+			},
+			"presentation": {
+				"showReuseMessage": false,
+				"revealProblems": "never"
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"project: directory structure"
+				// "cpp: precompiled header"
+				// "cpp: assembler listing all"
+			]
+		},
+		//
+		// Assembler listing tasks
+		//
+		{
+			"label": "cpp: assembler listing",
+			"detail": "Output assembler listing for currently opened C++ file",
+			"linux": {
+				"command": "${input:compiler}",
+				"args": [
+					// Compiler flags
+					"-S",
+					"-xc++",
+					"${input:compilerFixedFlags}",
+					"${input:compilerVariantFlags}",
+					"${input:compilerPlatformFlags}",
+					"${input:compilerOutputFlags}",
+					// Compiler defines
+					"${input:compilerFixedDefines}",
+					"${input:compilerVariantDefines}",
+					"${input:compilerTargetDefines}",
+					"${input:compilerCustomDefines}",
+					// "-D COMPILE_ERROR_DLL",
+					// Includes
+					"-I${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}",
+					"-I${workspaceFolder}/${input:projectName}/include",
+					"-I${workspaceFolder}",
+					// Inputs
+					"${file}",
+					// Outputs
+					"-o",
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/${fileBasenameNoExtension}.s"
+				]
+			},
+			"windows": {
+				// NOTE: A command that does nothing because we handle assembler listing in cpp: compile task
+				"command": "rundll32"
+			},
+			"presentation": {
+				// TODO: Unclear if other options declared in global scope are copied here
+				"showReuseMessage": false
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"project: directory structure"
+				// "cpp: precompiled header"
+			]
+		},
+		{
+			"label": "cpp: assembler listing all",
+			"detail": "Output assembler listing for all C++ files",
+			"linux": {
+				"command": "${input:compiler}",
+				"args": [
+					// Compiler flags
+					"-S",
+					"-xc++",
+					"${input:compilerFixedFlags}",
+					"${input:compilerVariantFlags}",
+					"${input:compilerPlatformFlags}",
+					"${input:compilerOutputFlags}",
+					// Compiler defines
+					"${input:compilerFixedDefines}",
+					"${input:compilerVariantDefines}",
+					"${input:compilerTargetDefines}",
+					"${input:compilerCustomDefines}",
+					// "-D COMPILE_ERROR_DLL",
+					// Includes
+					"-I${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}",
+					"-I${workspaceFolder}/${input:projectName}/include",
+					"-I${workspaceFolder}",
+					// Inputs
+					"${workspaceFolder}/${input:projectName}/source/*.cpp"
+				]
+			},
+			"windows": {
+				// NOTE: A command that does nothing because we handle assembler listing in cpp: compile task
+				"command": "rundll32"
+			},
+			"options": {
+				"cwd": "${workspaceFolder}${/}${input:projectName}${/}intermediate${/}${input:configuration}${input:platform}"
+			},
+			"presentation": {
+				"showReuseMessage": false,
+				"revealProblems": "never"
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"project: directory structure"
+				// "cpp: precompiled header"
+			]
+		},
+		//
+		// Linker tasks
+		// NOTE: Object files need to be specified before input libs for Linux (gcc/g++/ld)
+		// TODO: link task for GUI
+		//
+		{
+			"label": "link: console executable",
+			"detail": "Link console executable from object files",
+			"linux": {
+				"command": "${input:compiler}",
+				"args": [
+					// Inputs
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/*.o",
+					// NOTE: We are not using linker flags and libs because using compiler to link
+					"-no-pie", // for asm
+					// Custom libs
+					"-L${input:buildDir}",
+					"-Wl,-rpath=${input:buildDir}",
+					//"-l:cpperror.so",
+					// Output
+					"--output=${input:buildDir}/${input:projectName}"
+				],
+				// "command": "${input:linker}",
+				// "args": [
+				// 	// Inputs
+				// 	"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/*.o",
+				// 	// Linker flags
+				// 	"${input:linkerFixedFlags}",
+				// 	"${input:linkerVariantFlags}",
+				// 	"${input:linkerPlatformFlags}",
+				// 	"${input:linkerConsoleFlags}",
+				// 	// Linker libs
+				// 	"${input:linkerDefaultLibs}",
+				// 	"${input:linkerVariantLibs}",
+				// 	// Custom libs
+				// 	"-L${input:buildDir}",
+				// 	"-rpath=${input:buildDir}",
+				// 	//"-l:cpperror.so",
+				// 	// Output
+				// 	"--output=${input:buildDir}/${input:projectName}"
+				// ]
+			},
+			"windows": {
+				"command": "${input:linker}",
+				"args": [
+					// Linker flags
+					"${input:linkerFixedFlags}",
+					"${input:linkerVariantFlags}",
+					"${input:linkerPlatformFlags}",
+					"${input:linkerConsoleFlags}",
+					// Linker libs
+					"${input:linkerDefaultLibs}",
+					"${input:linkerVariantLibs}",
+					// Custom linker libs
+					"/LIBPATH:${input:buildDir}",
+					//"cpperror.lib",
+					"/LIBPATH:${input:msvcBoostDir}\\stage\\lib",
+					// Inputs
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.obj",
+					// Outputs
+					// TODO: input variable for linker outputs, it's same for dynamic link
+					"/LTCGOUT:${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\${input:projectName}.iobj",
+					"/ILK:${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\${input:projectName}.ilk",
+					"/MANIFESTUAC: \"level='asInvoker'\" \"uiAccess='false'\"",
+					"/ManifestFile:${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\${input:projectName}.exe.intermediate.manifest",
+					"/PDB:${input:buildDir}\\${input:projectName}.pdb",
+					"/OUT:${input:buildDir}\\${input:projectName}.exe"
+				]
+			},
+			"presentation": {
+				"showReuseMessage": false,
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				// "asm: assemble all
+				// "cpp: compile all"
+			]
+		},
+		{
+			"label": "link: dynamic library",
+			"detail": "Link dynamic library from object files",
+			"linux": {
+				"command": "${input:compiler}",
+				"args": [
+					// Inputs
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/*.o",
+					// Linker flags
+					"-shared",
+					// Output
+					"--output=${input:buildDir}/${input:projectName}.so"
+				]
+				// "command": "${input:linker}",
+				// "args": [
+				// 	// Inputs
+				// 	"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/*.o",
+				// 	// Linker flags
+				// 	"${input:linkerFixedFlags}",
+				// 	"${input:linkerVariantFlags}",
+				// 	"${input:linkerPlatformFlags}",
+				// 	"${input:linkerDynamicFlags}",
+				// 	// Linker libs
+				// 	"${input:linkerDefaultLibs}",
+				// 	"${input:linkerVariantLibs}",
+				// 	// Custom libs
+				// 	"-L${input:buildDir}",
+				// 	"-rpath=${input:buildDir}",
+				// 	//"-l:cpperror.so",
+				// 	// Output
+				// 	"--output=${input:buildDir}/${input:projectName}"
+				// ]
+			},
+			"windows": {
+				"command": "${input:linker}",
+				"args": [
+					// Linker flags
+					"${input:linkerFixedFlags}",
+					"${input:linkerVariantFlags}",
+					"${input:linkerPlatformFlags}",
+					"${input:linkerDynamicFlags}",
+					// Linker libs
+					"${input:linkerDefaultLibs}",
+					"${input:linkerVariantLibs}",
+					// Custom linker libs
+					"/LIBPATH:${input:buildDir}",
+					"/LIBPATH:${input:msvcBoostDir}\\stage\\lib",
+					// Inputs
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.obj",
+					// Outputs
+					// TODO: DLL import and export library output flags, if they exist specify them
+					// to avoid name colision with static library
+					"/LTCGOUT:${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\${input:projectName}.iobj",
+					"/ILK:${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\${input:projectName}.ilk",
+					"/MANIFESTUAC: \"level='asInvoker'\" \"uiAccess='false'\"",
+					"/ManifestFile:${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\${input:projectName}.exe.intermediate.manifest",
+					"/PDB:${input:buildDir}\\${input:projectName}.pdb",
+					"/OUT:${input:buildDir}\\${input:projectName}.dll"
+				]
+			},
+			"presentation": {
+				"showReuseMessage": false,
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				// "asm: assemble all
+				// "cpp: compile all"
+			]
+		},
+		{
+			// TODO: Are preprocessor defines eligible for libTool?
+			"label": "link: static library",
+			"detail": "Link static library from object files",
+			"linux": {
+				"command": "${input:libTool}",
+				"args": [
+					// libTool flags
+					"${input:libToolFlags}",
+					// TODO: libTool libs
+					// Outputs
+					// NOTE: Output must be prior inputs
+					"${input:buildDir}/${input:projectName}.a",
+					// Inputs
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/*.o"
+				]
+			},
+			"windows": {
+				"command": "${input:libTool}",
+				"args": [
+					// TODO: libTool flags
+					// Custom libTool libs
+					"/LIBPATH:${input:buildDir}",
+					"/LIBPATH:${input:msvcBoostDir}\\stage\\lib",
+					// Inputs
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.obj",
+					// Outputs
+					"/OUT:${input:buildDir}\\${input:projectName}.lib"
+				]
+			},
+			"presentation": {
+				"showReuseMessage": false,
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				// "asm: assemble all
+				// "cpp: compile all"
+			]
+		},
+		//
+		// Build tasks
+		//
+		{
+			"label": "project: build console executable",
+			"detail": "Compile and link console executable",
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"asm: assemble all",
+				//"cpp: compile all",
+				"link: console executable"
+			]
+		},
+		{
+			"label": "project: build dynamic library",
+			"detail": "Compile and link dynamic library",
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"asm: assemble all",
+				"cpp: compile all",
+				"link: dynamic library"
+			]
+		},
+		{
+			"label": "project: build static library",
+			"detail": "Compile and link static library",
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"asm: assemble all",
+				"cpp: compile all",
+				"link: static library"
+			]
+		},
+		//
+		// Run tasks
+		// TODO: If a program fails with a message, for instance segfaults, nothing is shown
+		// However running it without a task my show a message
+		//
+		{
+			"label": "project: execute",
+			"detail": "Execute linked executable",
+			"type": "process",
+			"command": "${input:buildDir}/${input:projectName}",
+			"args": [
+				"${workspaceFolder}/VSCode-Dev.bat"
+			],
+			"windows": {
+				"command": "${input:buildDir}\\${input:projectName}.exe",
+			},
+			"presentation": {
+				"showReuseMessage": false
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"project: build console executable"
+			]
+		},
+		//
+		// Cleanup tasks
+		//
+		{
+			"label": "project: clean",
+			"detail": "Remove all build output for project",
+			"linux": {
+				"command": "/usr/bin/rm",
+				"args": [
+					"-f",
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/*.lst",
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/*.s",
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/*.o",
+					"${workspaceFolder}/${input:projectName}/intermediate/${input:configuration}${input:platform}/*.gch",
+					"${input:buildDir}/${input:projectName}.a",
+					"${input:buildDir}/${input:projectName}.so",
+					"${input:buildDir}/${input:projectName}"
+				]
+			},
+			"windows": {
+				// NOTE: DEL is built-in COMMAND.COM command and has no path
+				"command": "del 2> nul",
+				"args": [
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.lst",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.asm",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.obj",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.ilk",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.iobj",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.pch",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.log",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\*.manifest",
+					"${input:buildDir}\\${input:projectName}.lib",
+					"${input:buildDir}\\${input:projectName}.exp",
+					"${input:buildDir}\\${input:projectName}.dll",
+					"${input:buildDir}\\${input:projectName}.pdb",
+					"${input:buildDir}\\${input:projectName}.exe"
+				]
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": []
+		},
+		{
+			// HACK: This will also remove what's not explicitly specified in project: clean
+			// because Linux executables have no extension, can be avoided for Windows
+			"label": "project: clean all",
+			"detail": "Remove build output for all projects",
+			"linux": {
+				"command": "/usr/bin/rm",
+				"args": [
+					"-f",
+					"${workspaceFolder}/*/intermediate/${input:configuration}${input:platform}/*",
+					"${input:buildDir}/*"
+				]
+			},
+			"windows": {
+				// NOTE: DEL is built-in COMMAND.COM command and has no path
+				"command": "del 2> nul",
+				"args": [
+					"${workspaceFolder}\\*\\intermediate\\${input:configuration}${input:platform}\\*",
+					"${input:buildDir}\\*"
+				]
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": []
+		},
+		//
+		// Debug tasks
+		//
+		{
+			"label": "project: debug",
+			"detail": "Debug executable",
+			"type": "process",
+			// TODO: Debugger configuration for linux not finished
+			// see: https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/linux-live-remote-process-debugging
+			"command": "gdb",
+			"linux": {
+				"args": [
+					// Don't display intro message
+					"--quiet",
+					// Execute given GDB command
+					"--eval-command=set disassembly-flavor intel",
+					// Add directory to the path to search for source files
+					"--directory=${workspaceFolder}/${input:projectName}/source",
+					// Program which to debug with program arguments
+					"--args",
+					"${input:buildDir}/${input:projectSubName}",
+					"${input:buildDir}/eicar",
+					"${input:buildDir}/stub",
+					"${input:buildDir}/encrypted"
+				]
+			},
+			"windows": {
+				"command": "WinDbgX.exe",
+				// NOTE: Flag arguments must be specified on a new line!
+				"args": [
+					// Executes a command line after the debugger is attached
+					"-c",
+					".open ${file}",
+					// Specifies the symbol path to use, separate multiple paths with a semicolon
+					"-y",
+					"SRV*${userHome}\\dev\\symbols*https://msdl.microsoft.com/download/symbols",
+					// Specifies the source path to use on the local client
+					"-lsrcpath",
+					"${workspaceFolder}\\${input:projectName}\\source",
+					// Enables verbose output in the debugger
+					//"-v",
+					// Sets the window title
+					"-T",
+					"${input:projectName}",
+					// Begins logging information to a log file. If the file exists, it will be overwritten
+					"-logo",
+					"${workspaceFolder}\\${input:projectName}\\intermediate\\${input:configuration}${input:platform}\\WinDbg.log",
+					// Sets the image search path to use
+					"-i",
+					"${input:buildDir}",
+					// Causes the debugger to display "File access error" messages during symbol load
+					"-sdce",
+					// Process which to debug
+					"${input:buildDir}\\${input:projectName}.exe"
+				],
+			},
+			"presentation": {
+				"showReuseMessage": false
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				// NOTE: Not used to avoid rebuild
+				// "project: build console executable"
+			]
+		},
+		//
+		// Extra tasks
+		//
+		{
+			"label": "asm: format",
+			"detail": "format current file",
+			"type": "process",
+			// TODO: Update path to asmformat
+			"command": "~/dev/GitHub/ASM-Formatter/Build/x64/Release/asmformat",
+			"windows": {
+				"command": "C:\\dev\\GitHub\\ASM-Formatter\\Build\\x64\\Release\\asmformat.exe",
+			},
+			// TODO: Run: asmformat --help and specify correct args
+			"args": [
+				"${file}",
+				"--encoding",
+				"ansi",
+				"--tabwidth",
+				"4",
+				"--compact",
+				"--nologo"
+			],
+			"presentation": {
+				"showReuseMessage": false
+			}
+		}
+	],
+	"inputs": [
+		//
+		// General
+		//
+		{
+			"id": "buildDir",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "buildDir"
+		},
+		{
+			"id": "configuration",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "configuration"
+		},
+		{
+			"id": "platform",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "platform"
+		},
+		//
+		// Toolchain
+		//
+		{
+			"id": "assembler",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "assembler"
+		},
+		{
+			"id": "compiler",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compiler"
+		},
+		{
+			"id": "linker",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "linker"
+		},
+		{
+			"id": "libTool",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "libTool"
+		},
+		//
+		// Assembler flags
+		//
+		{
+			"id": "assemblerVariantFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "assemblerVariantFlags"
+		},
+		{
+			"id": "assemblerPlatformFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "assemblerPlatformFlags"
+		},
+		{
+			"id": "assemblerShVariantFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "assemblerShVariantFlags"
+		},
+		{
+			"id": "assemblerShPlatformFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "assemblerShPlatformFlags"
+		},
+		//
+		// Compiler flags
+		//
+		{
+			"id": "compilerFixedFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerFixedFlags"
+		},
+		{
+			"id": "compilerVariantFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerVariantFlags"
+		},
+		{
+			"id": "compilerPlatformFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerPlatformFlags"
+		},
+		{
+			"id": "compilerOutputFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerOutputFlags"
+		},
+		//
+		// Compiler defines
+		//
+		{
+			"id": "compilerFixedDefines",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerFixedDefines"
+		},
+		{
+			"id": "compilerVariantDefines",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerVariantDefines"
+		},
+		{
+			"id": "compilerTargetDefines",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerTargetDefines"
+		},
+		{
+			"id": "compilerConsoleDefines",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerConsoleDefines"
+		},
+		{
+			"id": "compilerGuiDefines",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerGuiDefines"
+		},
+		{
+			"id": "compilerDynamicDefines",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerDynamicDefines"
+		},
+		{
+			"id": "compilerStaticDefines",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerStaticDefines"
+		},
+		{
+			"id": "compilerCustomDefines",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "compilerCustomDefines"
+		},
+		//
+		// msvc Boost directory
+		//
+		{
+			"id": "msvcBoostDir",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "msvcBoostDir"
+		},
+		//
+		// Linker flags
+		//
+		{
+			"id": "linkerFixedFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "linkerFixedFlags"
+		},
+		{
+			"id": "linkerConsoleFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "linkerConsoleFlags"
+		},
+		{
+			"id": "linkerGuiFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "linkerGuiFlags"
+		},
+		{
+			"id": "linkerDynamicFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "linkerDynamicFlags"
+		},
+		{
+			"id": "linkerVariantFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "linkerVariantFlags"
+		},
+		{
+			"id": "linkerPlatformFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "linkerPlatformFlags"
+		},
+		//
+		// Linker libraries
+		//
+		{
+			"id": "linkerDefaultLibs",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "linkerDefaultLibs"
+		},
+		{
+			"id": "linkerVariantLibs",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "linkerVariantLibs"
+		},
+		//
+		// LibTool flags
+		//
+		{
+			// TODO: Not defined for MSVC
+			"id": "libToolFlags",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "libToolFlags"
+		},
+		//
+		// User input
+		//
+		{
+			"id": "projectName",
+			"description": "Choose project",
+			"type": "promptString",
+			"default": ""
+		},
+		{
+			"id": "projectSubName",
+			"description": "Choose sub project",
+			"type": "promptString",
+			"default": ""
+		}
+	]
+}

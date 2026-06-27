@@ -1,0 +1,473 @@
+// https://code.visualstudio.com/docs/editor/intellisense
+// https://code.visualstudio.com/docs/cpp/configure-intellisense
+// https://code.visualstudio.com/docs/cpp/c-cpp-properties-schema-reference
+// https://code.visualstudio.com/docs/cpp/customize-default-settings-cpp
+// https://code.visualstudio.com/docs/editor/variables-reference
+// https://gcc.gnu.org/onlinedocs/gcc-9.1.0/gcc/Invoking-GCC.html
+// https://gcc.gnu.org/onlinedocs/gcc/Option-Summary.html
+// https://ftp.gnu.org/old-gnu/Manuals/ld-2.9.1/html_node/ld_3.html
+// https://clang.llvm.org/docs/JSONCompilationDatabase.html
+{
+	"env": {
+		//
+		// Local environment variables
+		//
+		"intellisenseCustomDefines": [
+			"BOOST_ALL_DYN_LINK",
+			"SHOW_ERRORS",
+			"COMPILE_ERROR_DLL"
+		],
+		"intellisenseDir": "${workspaceFolder}${/}intellisense",
+		"intermediateDir": "${workspaceFolder}${/}**",
+		"includeDir": "${workspaceFolder}${/}**",
+		//
+		// General
+		//
+		"buildDir": "${workspaceFolder}${/}build",
+		"debugConfiguration": "debug",
+		"releaseConfiguration": "release",
+		"platformX64": "X64",
+		"platfromX86": "X86",
+		//
+		// Assembler
+		//
+		"nasmLinux": "/usr/bin/nasm",
+		"nasmWindows": "nasm.exe",
+		// Linux NASM flags
+		"nasmLinuxDebugFlags": "'-g' '-F' 'dwarf' '-X' 'gnu'", // -w+all
+		"nasmLinuxReleaseFlags": "",
+		"nasmLinuxX64Flags": "'-f' 'elf64'",
+		"nasmLinuxX86Flags": "'-f' 'elf32'",
+		// TODO: Without '' works for nasm.sh but not for single file task and vice versa
+		"nasmLinuxShDebugFlags": "-g -F dwarf -X gnu", // -w+all
+		"nasmLinuxShReleaseFlags": "",
+		"nasmLinuxShX64Flags": "-f elf64",
+		"nasmLinuxShX86Flags": "-f elf32",
+		// Windows NASM flags
+		"nasmWindowsDebugFlags": "-g -F cv8 -X vc -w+all",
+		"nasmWindowsReleaseFlags": "",
+		"nasmWindowsX64Flags": "-f Win64",
+		"nasmWindowsX86Flags": "-f Win32",
+		//
+		// g++ toolchain
+		//
+		"g++Compiler": "/usr/bin/g++",
+		"g++Linker": "/usr/bin/ld",
+		"g++LibTool": "/usr/bin/ar",
+		// g++ compiler flags
+		// For default settings run either of:
+		// cpp -v /dev/null -o /dev/null
+		// echo | gcc -xc++ -E -v -
+		// NOTE: Using '-S' and -c in same time to output multiple files not possible with g++
+		// TODO: -fpic for dynamic libraries and -pie for executables
+		"g++FixedFlags": "'-std=c++23' '-Wall' '-Wextra' '-pedantic-errors' '-fdiagnostics-color=always'",
+		"g++OutputFlags": "",
+		"g++DebugFlags": "'-ggdb'",
+		"g++ReleaseFlags": "'-g0'",
+		"g++X64Flags": "",
+		"g++X86Flags": "",
+		// g++ compiler defines
+		"g++FixedDefines": "",
+		"g++DebugDefines": "",
+		"g++ReleaseDefines": "",
+		"g++ConsoleDefines": "",
+		"g++GuiDefines": "",
+		"g++DynamicDefines": "",
+		"g++StaticDefines": "",
+		"g++TargetDefines": "${g++DynamicDefines}",
+		"g++CustomDefines": "'-D BOOST_ALL_DYN_LINK' '-D SHOW_ERRORS'",
+		// ld flags
+		"ldLinkFixedFlags": "'-L/usr/lib/gcc/x86_64-linux-gnu/14/'",
+		"ldLinkDebug": "",
+		"ldLinkRelease": "'--strip-debug'",
+		"ldLinkX64": "'--dynamic-linker=/lib64/ld-linux-x86-64.so.2'",
+		"ldLinkX86": "'--dynamic-linker=/lib/ld-linux.so.2'",
+		"ldLinkConsole": "'-no-pie'", // -no-pie for asm
+		"ldLinkGui": "'-pie'",
+		"ldLinkDynamic": "'-shared'",
+		// ld libraries
+		"ldLinkDefaultLibs": "'-lc' '-lstdc++'",
+		"ldLinkDebugLibs": "",
+		"ldLinkReleaseLibs": "",
+		// ar flags
+		"arFlags": "rvs",
+		//
+		// MSVC toolchain
+		//
+		"msvcCompiler": "cl.exe",
+		"msvcCompilerDir": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.39.33519\\bin\\Hostx64\\x64\\${msvcCompiler}",
+		"msvcLinker": "link.exe",
+		"msvcLibTool": "lib.exe",
+		// MSVC compiler flags
+		// NOTE: /std:c17 not compatible with /std:c++20
+		"msvcFixedFlags": "\"/c\" \"/FAu\" \"/utf-8\" \"/JMC\" \"/experimental:module\" \"/permissive-\" \"/MP\" \"/GS\" \"/Zc:rvalueCast\" \"/TP\" \"/Qpar-\" \"/Zc:preprocessor\" \"/W4\" \"/Gy\" \"/Zc:wchar_t\" \"/ZI\" \"/Gm-\" \"/sdl\" \"/Zc:inline\" \"/Zc:throwingNew\" \"/fp:precise\" \"/fp:except-\" \"/errorReport:prompt\" \"/WX-\" \"/Zc:forScope\" \"/GR\" \"/Gd\" \"/openmp-\" \"/std:c++20\" \"/EHsc\" \"/nologo\" \"/diagnostics:column\"",
+		// HACK: Should be put into intermediate directory
+		"msvcOutputFlags": "\"/Fd${intellisenseDir}\\vc143.pdb\" \"/ifcOutput ${intellisenseDir}\"",
+		"msvcDebugFlags": "\"/Od\" \"/Ob1\" \"/GF-\" \"/RTC1\" \"/MDd\"",
+		"msvcReleaseFlags": "\"/D NDEBUG\" \"O2\" \"/Ob2\" \"/GF\" \"/MD\"",
+		"msvcX64Flags": "\"/arch:AVX2\"",
+		"msvcX86Flags": "",
+		// MSVC compiler defines
+		// TODO: If using UNICODE define \"/D _UNICODE\" \"/D UNICODE\"
+		"msvcFixedDefines": "\"/D WIN32_LEAN_AND_MEAN\" \"/D NOMINMAX\" \"/D STRICT\"",
+		"msvcDebugDefines": "\"/D _DEBUG\"",
+		"msvcReleaseDefines": "\"/D NDEBUG\"",
+		"msvcConsoleDefines": "\"/D _CONSOLE\"",
+		"msvcGuiDefines": "\"/D _WINDOWS\"",
+		"msvcDynamicDefines": "\"/D _USRDLL\" \"/D _WINDLL\" \"/D _WINDOWS\"",
+		"msvcStaticDefines": "\"/D _LIB\"",
+		"msvcTargetDefines": "${msvcDynamicDefines}",
+		"msvcCustomDefines": "\"/D BOOST_ALL_DYN_LINK\" \"/D SHOW_ERRORS\"",
+		// MSVC boost directory
+		"msvcBoostDir": "${userHome}\\dev\\Libraries\\boost_1_81_0",
+		// MSVC linker flags
+		"msvcLinkFixedFlags": "\"/TLBID: 1\" \"/MANIFEST\" \"/NXCOMPAT\" \"/DYNAMICBASE\" \"/WX:NO\" \"/NOLOGO\" \"/ERRORREPORT:PROMPT\"",
+		"msvcLinkDebug": "\"/DEBUG\" \"/OPT:NOREF\" \"/OPT:NOICF\" \"/INCREMENTAL\"",
+		"msvcLinkRelease": "\"/RELEASE\" \"/DEBUG:NONE\" \"/OPT:REF\" \"/OPT:ICF\" \"/INCREMENTAL:NO\"",
+		"msvcLinkX64": "\"/MACHINE:X64\"",
+		"msvcLinkX86": "\"/MACHINE:X86\"",
+		// HACK: Do not specify \"/ENTRY:main\" for console, see:
+		// https://stackoverflow.com/a/76482105
+		// https://docs.microsoft.com/en-us/cpp/error-messages/tool-errors/linker-tools-warning-lnk4210
+		"msvcLinkConsole": "\"/SUBSYSTEM:CONSOLE\"",
+		"msvcLinkGui": "\"/SUBSYSTEM:WINDOWS\"",
+		"msvcLinkDynamic": "\"/DLL\" \"/SUBSYSTEM:WINDOWS\"",
+		// MSVC linker libraries
+		"msvcLinkDefaultLibs": "\"/DEFAULTLIB:kernel32.lib\" \"/DEFAULTLIB:user32.lib\" \"/DEFAULTLIB:shell32.lib\" \"/DEFAULTLIB:gdi32.lib\" \"/DEFAULTLIB:winspool.lib\" \"/DEFAULTLIB:comdlg32.lib\" \"/DEFAULTLIB:advapi32.lib\" \"/DEFAULTLIB:ole32.lib\" \"/DEFAULTLIB:oleaut32.lib\" \"/DEFAULTLIB:uuid.lib\" \"/DEFAULTLIB:odbc32.lib\" \"/DEFAULTLIB:odbccp32.lib\" \"/DEFAULTLIB:legacy_stdio_definitions.lib\"",
+		"msvcLinkDebugLibs": "\"/DEFAULTLIB:ucrtd.lib\" \"/DEFAULTLIB:vcruntimed.lib\" \"/DEFAULTLIB:msvcrtd.lib\" \"/DEFAULTLIB:msvcprtd.lib\"",
+		"msvcLinkReleaseLibs": "\"/DEFAULTLIB:ucrt.lib\" \"/DEFAULTLIB:vcruntime.lib\" \"/DEFAULTLIB:msvcrt.lib\" \"/DEFAULTLIB:msvcprt.lib\""
+		// TODO: lib.exe flags and libraries
+	},
+	"configurations": [
+		{
+			"name": "Linux-Debug-64",
+			"compilerPath": "${g++Compiler}",
+			"compilerArgs": [
+				"-c",
+				"-xc++",
+				"${g++FixedFlags}",
+				"${g++OutputFlags}",
+				"${g++DebugFlags}",
+				"${g++X64Flags}"
+			],
+			// "compileCommands": "${workspaceFolder}/build/compile_commands.json",
+			"cStandard": "c23",
+			"cppStandard": "c++23",
+			"intelliSenseMode": "linux-gcc-x64",
+			"includePath": [
+				// Project includes
+				"${intermediateDir}",
+				"${includeDir}",
+				// System includes
+				// HACK: Usually, includePath should not include system includes; instead, set C_Cpp.default.compilerPath.
+				"/usr/lib/gcc/x86_64-linux-gnu/14/include/",
+				"/usr/local/include/",
+				"/usr/include/x86_64-linux-gnu/",
+				"/usr/include/"
+			],
+			"forcedInclude": [
+				// "${includeDir}/pragmas.hpp"
+			],
+			"defines": [
+				"${intellisenseCustomDefines}"
+			],
+			// "configurationProvider": "ms-vscode.cmake-tools",
+			// "mergeConfigurations": true,
+			// "dotconfig": "${workspaceFolder}/cpperror/.config",
+			"customConfigurationVariables": {
+				// General
+				"buildDir": "${buildDir}/${debugConfiguration}${platformX64}",
+				"configuration": "${debugConfiguration}",
+				"platform": "${platformX64}",
+				// Assembler
+				"assembler": "${nasmLinux}",
+				// Linux NASM flags
+				"assemblerVariantFlags": "${nasmLinuxDebugFlags}",
+				"assemblerPlatformFlags": "${nasmLinuxX64Flags}",
+				"assemblerShVariantFlags": "${nasmLinuxShDebugFlags}",
+				"assemblerShPlatformFlags": "${nasmLinuxShX64Flags}",
+				// g++ toolchain
+				"compiler": "${g++Compiler}",
+				"linker": "${g++Linker}",
+				"libTool": "${g++LibTool}",
+				// g++ compiler flags
+				"compilerFixedFlags": "${g++FixedFlags}",
+				"compilerVariantFlags": "${g++DebugFlags}",
+				"compilerPlatformFlags": "${g++X64Flags}",
+				"compilerOutputFlags": "${g++OutputFlags}",
+				// g++ compiler defines
+				"compilerFixedDefines": "${g++FixedDefines}",
+				"compilerVariantDefines": "${g++DebugDefines}",
+				"compilerTargetDefines": "${g++TargetDefines}",
+				"compilerConsoleDefines": "${g++ConsoleDefines}",
+				"compilerGuiDefines": "${g++GuiDefines}",
+				"compilerDynamicDefines": "${g++DynamicDefines}",
+				"compilerStaticDefines": "${g++StaticDefines}",
+				"compilerCustomDefines": "${g++CustomDefines}",
+				// ld linker flags
+				"linkerFixedFlags": "${ldLinkFixedFlags}",
+				"linkerVariantFlags": "${ldLinkDebug}",
+				"linkerPlatformFlags": "${ldLinkX64}",
+				"linkerConsoleFlags": "${ldLinkConsole}",
+				"linkerGuiFlags": "${ldLinkGui}",
+				"linkerDynamicFlags": "${ldLinkDynamic}",
+				// ld linker libraries
+				"linkerDefaultLibs": "${ldLinkDefaultLibs}",
+				"linkerVariantLibs": "${ldLinkDebugLibs}",
+				// ar libTool flags
+				"libToolFlags": "${arFlags}"
+				// TODO: ar libraries
+			},
+			"browse": {
+				"path": [
+					"${includeDir}"
+				],
+				"limitSymbolsToIncludedHeaders": true,
+				"databaseFilename": "${intellisenseDir}/debugX64/browse.g++.db"
+			}
+		},
+		{
+			"name": "Linux-Release-x64",
+			"compilerPath": "${g++Compiler}",
+			"compilerArgs": [
+				"-c",
+				"-xc++",
+				"${g++FixedFlags}",
+				"${g++OutputFlags}",
+				"${g++ReleaseFlags}",
+				"${g++X64Flags}"
+			],
+			"cStandard": "c23",
+			"cppStandard": "c++23",
+			"intelliSenseMode": "linux-gcc-x64",
+			"includePath": [
+				// Project includes
+				"${intermediateDir}",
+				"${includeDir}",
+				// System includes
+				"/usr/lib/gcc/x86_64-linux-gnu/14/include/",
+				"/usr/local/include/",
+				"/usr/include/x86_64-linux-gnu/",
+				"/usr/include/"
+			],
+			"forcedInclude": [],
+			"defines": [
+				"${intellisenseCustomDefines}"
+			],
+			"customConfigurationVariables": {
+				// General
+				"buildDir": "${buildDir}/${releaseConfiguration}${platformX64}",
+				"configuration": "${releaseConfiguration}",
+				"platform": "${platformX64}",
+				// Assembler
+				"assembler": "${nasmLinux}",
+				// Linux NASM flags
+				"assemblerVariantFlags": "${nasmLinuxReleaseFlags}",
+				"assemblerPlatformFlags": "${nasmLinuxX64Flags}",
+				"assemblerShVariantFlags": "${nasmLinuxShReleaseFlags}",
+				"assemblerShPlatformFlags": "${nasmLinuxShX64Flags}",
+				// g++ toolchain
+				"compiler": "${g++Compiler}",
+				"linker": "${g++Linker}",
+				"libTool": "${g++LibTool}",
+				// g++ compiler flags
+				"compilerFixedFlags": "${g++FixedFlags}",
+				"compilerVariantFlags": "${g++ReleaseFlags}",
+				"compilerPlatformFlags": "${g++X64Flags}",
+				"compilerOutputFlags": "${g++OutputFlags}",
+				// g++ compiler defines
+				"compilerFixedDefines": "${g++FixedDefines}",
+				"compilerVariantDefines": "${g++ReleaseDefines}",
+				"compilerTargetDefines": "${g++TargetDefines}",
+				"compilerConsoleDefines": "${g++ConsoleDefines}",
+				"compilerGuiDefines": "${g++GuiDefines}",
+				"compilerDynamicDefines": "${g++DynamicDefines}",
+				"compilerStaticDefines": "${g++StaticDefines}",
+				"compilerCustomDefines": "${g++CustomDefines}",
+				// ld linker flags
+				"linkerFixedFlags": "${ldLinkFixedFlags}",
+				"linkerVariantFlags": "${ldLinkRelease}",
+				"linkerPlatformFlags": "${ldLinkX64}",
+				"linkerConsoleFlags": "${ldLinkConsole}",
+				"linkerGuiFlags": "${ldLinkGui}",
+				"linkerDynamicFlags": "${ldLinkDynamic}",
+				// ld linker libraries
+				"linkerDefaultLibs": "${ldLinkDefaultLibs}",
+				"linkerVariantLibs": "${ldLinkReleaseLibs}",
+				// ar libTool flags
+				"libToolFlags": "${arFlags}"
+				// TODO: ar libraries
+			},
+			"browse": {
+				"path": [
+					"${includeDir}"
+				],
+				"limitSymbolsToIncludedHeaders": true,
+				"databaseFilename": "${intellisenseDir}/releaseX64/browse.g++.db"
+			}
+		},
+		{
+			"name": "Win32-Debug-x64",
+			"compilerPath": "${msvcCompilerDir}",
+			"compilerArgs": [
+				// Precompiled header
+				"/Yu\"pch.hpp\"",
+				// HACK: input variable is likely not valid in this file
+				// "/Fp\"${input:intermediateDir}\\pch.pch\"",
+				// Compiler flags
+				"${msvcFixedFlags}",
+				"${msvcOutputFlags}",
+				"${msvcDebugFlags}",
+				"${msvcX64Flags}"
+			],
+			"cStandard": "c17",
+			"cppStandard": "c++20",
+			"intelliSenseMode": "windows-msvc-x64",
+			"windowsSdkVersion": "10.0.22621.0",
+			"includePath": [
+				// TODO: Unsure if needed to make use of precompiled header
+				"${intermediateDir}",
+				"${includeDir}",
+				"${msvcBoostDir}"
+			],
+			"forcedInclude": [],
+			"defines": [
+				// TODO: Unsure if only intellisenseCustomDefines are valid here
+				"${msvcFixedDefines}",
+				"${msvcDynamicDefines}",
+				"${msvcDebugDefines}",
+				"${intellisenseCustomDefines}"
+			],
+			"customConfigurationVariables": {
+				// General
+				"buildDir": "${buildDir}\\${debugConfiguration}${platformX64}",
+				"configuration": "${debugConfiguration}",
+				"platform": "${platformX64}",
+				// Assembler
+				"assembler": "${nasmWindows}",
+				// Windows NASM flags
+				"assemblerVariantFlags": "${nasmWindowsDebugFlags}",
+				"assemblerPlatformFlags": "${nasmWindowsX64Flags}",
+				// MSVC toolchain
+				"compiler": "cl.exe",
+				"linker": "link.exe",
+				"libTool": "lib.exe",
+				// MSVC compiler flags
+				"compilerFixedFlags": "${msvcFixedFlags}",
+				"compilerVariantFlags": "${msvcDebugFlags}",
+				"compilerPlatformFlags": "${msvcX64Flags}",
+				"compilerOutputFlags": "${msvcOutputFlags}",
+				// MSVC compiler defines
+				"compilerFixedDefines": "${msvcFixedDefines}",
+				"compilerVariantDefines": "${msvcDebugDefines}",
+				"compilerTargetDefines": "${msvcTargetDefines}",
+				"compilerConsoleDefines": "${msvcConsoleDefines}",
+				"compilerGuiDefines": "${msvcGuiDefines}",
+				"compilerDynamicDefines": "${msvcDynamicDefines}",
+				"compilerStaticDefines": "${msvcStaticDefines}",
+				"compilerCustomDefines": "${msvcCustomDefines}",
+				// MSVC specific
+				"msvcBoostDir": "${msvcBoostDir}",
+				// MSVC linker flags
+				"linkerFixedFlags": "${msvcLinkFixedFlags}",
+				"linkerVariantFlags": "${msvcLinkDebug}",
+				"linkerPlatformFlags": "${msvcLinkX64}",
+				"linkerConsoleFlags": "${msvcLinkConsole}",
+				"linkerGuiFlags": "${msvcLinkGui}",
+				"linkerDynamicFlags": "${msvcLinkDynamic}",
+				// MSVC linker libraries
+				"linkerDefaultLibs": "${msvcLinkDefaultLibs}",
+				"linkerVariantLibs": "${msvcLinkDebugLibs}"
+				// TODO: LIB tool flags and libraries
+			},
+			"browse": {
+				"path": [
+					"${includeDir}"
+				],
+				"limitSymbolsToIncludedHeaders": true,
+				"databaseFilename": "${intellisenseDir}\\debugX64\\browse.vc.db"
+			}
+		},
+		{
+			"name": "Win32-Release-x64",
+			"compilerPath": "${msvcCompilerDir}",
+			"compilerArgs": [
+				// Precompiled header
+				"/Yu\"pch.hpp\"",
+				"/Fp\"${input:intermediateDir}\\pch.pch\"",
+				// Compiler flags
+				"${msvcFixedFlags}",
+				"${msvcOutputFlags}",
+				"${msvcReleaseFlags}",
+				"${msvcX64Flags}"
+			],
+			"cStandard": "c17",
+			"cppStandard": "c++20",
+			"intelliSenseMode": "windows-msvc-x64",
+			"windowsSdkVersion": "10.0.22621.0",
+			"includePath": [
+				"${intermediateDir}",
+				"${includeDir}",
+				"${msvcBoostDir}"
+			],
+			"forcedInclude": [],
+			"defines": [
+				"${msvcFixedDefines}",
+				"${msvcDynamicDefines}",
+				"${msvcReleaseDefines}",
+				"${intellisenseCustomDefines}"
+			],
+			"customConfigurationVariables": {
+				// General
+				"buildDir": "${buildDir}\\${releaseConfiguration}${platformX64}",
+				"configuration": "${releaseConfiguration}",
+				"platform": "${platformX64}",
+				// Assembler
+				"assembler": "${nasmWindows}",
+				// Windows NASM flags
+				"assemblerVariantFlags": "${nasmWindowsReleaseFlags}",
+				"assemblerPlatformFlags": "${nasmWindowsX64Flags}",
+				// MSVC toolchain
+				"compiler": "cl.exe",
+				"linker": "link.exe",
+				"libTool": "lib.exe",
+				// MSVC compiler flags
+				"compilerFixedFlags": "${msvcFixedFlags}",
+				"compilerVariantFlags": "${msvcReleaseFlags}",
+				"compilerPlatformFlags": "${msvcX64Flags}",
+				"compilerOutputFlags": "${msvcOutputFlags}",
+				// MSVC compiler defines
+				"compilerFixedDefines": "${msvcFixedDefines}",
+				"compilerVariantDefines": "${msvcReleaseDefines}",
+				"compilerTargetDefines": "${msvcTargetDefines}",
+				"compilerConsoleDefines": "${msvcConsoleDefines}",
+				"compilerGuiDefines": "${msvcGuiDefines}",
+				"compilerDynamicDefines": "${msvcDynamicDefines}",
+				"compilerStaticDefines": "${msvcStaticDefines}",
+				"compilerCustomDefines": "${msvcCustomDefines}",
+				// MSVC specific
+				"msvcBoostDir": "${msvcBoostDir}",
+				// MSVC linker flags
+				"linkerFixedFlags": "${msvcLinkFixedFlags}",
+				"linkerVariantFlags": "${msvcLinkRelease}",
+				"linkerPlatformFlags": "${msvcLinkX64}",
+				"linkerConsoleFlags": "${msvcLinkConsole}",
+				"linkerGuiFlags": "${msvcLinkGui}",
+				"linkerDynamicFlags": "${msvcLinkDynamic}",
+				// MSVC linker libraries
+				"linkerDefaultLibs": "${msvcLinkDefaultLibs}",
+				"linkerVariantLibs": "${msvcLinkReleaseLibs}"
+				// TODO: LIB tool flags and libraries
+			},
+			"browse": {
+				"path": [
+					"${includeDir}"
+				],
+				"limitSymbolsToIncludedHeaders": true,
+				"databaseFilename": "${intellisenseDir}\\releaseX64\\browse.vc.db"
+			}
+		}
+	],
+	"version": 4,
+	"enableConfigurationSquiggles": true
+}

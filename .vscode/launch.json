@@ -1,0 +1,66 @@
+{
+	// Use IntelliSense to learn about possible attributes.
+	// Hover to view descriptions of existing attributes.
+	// For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+	"version": "0.2.0",
+	"configurations": [
+		{
+			// The reader-friendly name to appear in the Debug launch configuration dropdown
+			"name": "gdb debug",
+			// The type of debugger to use for this launch configuration
+			"type": "cppdbg",
+			// The request type of this launch configuration
+			"request": "launch",
+			"program": "${workspaceFolder}/build/debugX64/${fileBasenameNoExtension}",
+			"args": [],
+			// Current working directory for finding dependencies and other files
+			"cwd": "${workspaceFolder}/build/debugX64",
+			"environment": [],
+			"additionalSOLibSearchPath": "",
+			"MIMode": "gdb",
+			"linux": {
+				"miDebuggerPath": "/usr/bin/gdb",
+			},
+			"windows": {
+				"miDebuggerPath": "C:\\Msys2\\bin\\gdb.exe"
+			},
+			"miDebuggerArgs": "--quiet --eval-command=set disassembly-flavor intel --directory=${workspaceFolder}/${fileBasenameNoExtension}/source",
+			"stopAtEntry": true,
+			"stopAtConnect": false,
+			"setupCommands": [],
+			"customLaunchSetupCommands": [],
+			"launchCompleteCommand": "None",
+			"symbolLoadInfo": {
+				"loadAll": true,
+				"exceptionList": ""
+			},
+			"externalConsole": false,
+			"preLaunchTask": "project: build console executable",
+			"presentation": {
+				"group": "Debug with vscode",
+				"order": 1
+			}
+		},
+		{
+			// The reader-friendly name to appear in the Debug launch configuration dropdown
+			"name": "vscode debug",
+			// The type of debugger to use for this launch configuration
+			"type": "cppvsdbg",
+			// The request type of this launch configuration
+			"request": "launch",
+			"program": "${workspaceFolder}\\build\\debugX64\\${fileDirnameBasename}.exe",
+			"args": [],
+			// Current working directory for finding dependencies and other files
+			"cwd": "${workspaceFolder}\\build\\debugX64",
+			"environment": [],
+			"stopAtEntry": true,
+			"externalConsole": false,
+			"console": "integratedTerminal",
+			"preLaunchTask": "project: build console executable",
+			"presentation": {
+				"group": "Debug with vscode",
+				"order": 2
+			}
+		}
+	]
+}
