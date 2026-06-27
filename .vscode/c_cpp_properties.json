@@ -223,7 +223,7 @@
 					"${includeDir}"
 				],
 				"limitSymbolsToIncludedHeaders": true,
-				"databaseFilename": "${intellisenseDir}/debugX64/browse.g++.db"
+				"databaseFilename": "${intellisenseDir}${/}debugX64${/}browse.g++.db"
 			}
 		},
 		{
@@ -303,7 +303,7 @@
 					"${includeDir}"
 				],
 				"limitSymbolsToIncludedHeaders": true,
-				"databaseFilename": "${intellisenseDir}/releaseX64/browse.g++.db"
+				"databaseFilename": "${intellisenseDir}${/}releaseX64${/}browse.g++.db"
 			}
 		},
 		{
@@ -385,7 +385,7 @@
 					"${includeDir}"
 				],
 				"limitSymbolsToIncludedHeaders": true,
-				"databaseFilename": "${intellisenseDir}\\debugX64\\browse.vc.db"
+				"databaseFilename": "${intellisenseDir}${/}debugX64${/}browse.vc.db"
 			}
 		},
 		{
@@ -464,7 +464,7 @@
 					"${includeDir}"
 				],
 				"limitSymbolsToIncludedHeaders": true,
-				"databaseFilename": "${intellisenseDir}\\releaseX64\\browse.vc.db"
+				"databaseFilename": "${intellisenseDir}${/}releaseX64${/}browse.vc.db"
 			}
 		}
 	],

@@ -23,12 +23,12 @@
 		"cschlosser.doxdocgen",
 		// Hightlight Bad Chars
 		"wengerk.highlight-bad-chars",
-		// PowerShell
-		"ms-vscode.powershell",
 		// Markdown All in One
 		"yzhang.markdown-all-in-one",
 		// markdownlint
 		"davidanson.vscode-markdownlint",
+		// PowerShell
+		"ms-vscode.powershell",
 		// Select Line Status Bar
 		"tomoki1207.selectline-statusbar",
 		// Todo Tree
