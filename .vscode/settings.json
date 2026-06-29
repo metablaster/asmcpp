@@ -1242,6 +1242,19 @@
 		"\""
 	],
 	// Extension: Trailing Spaces
+	"trailing-spaces.backgroundColor": "rgba(255,0,0,0.3)",
+	"trailing-spaces.borderColor": "rgba(255,100,100,0.15)",
+	"trailing-spaces.deleteModifiedLinesOnly": false,
+	"trailing-spaces.highlightCurrentLine": true,
+	"trailing-spaces.includeEmptyLines": true,
+	"trailing-spaces.liveMatching": true,
+	"trailing-spaces.logLevel": "warn",
+	"trailing-spaces.regexp": "[ \t]+",
+	"trailing-spaces.schemeIgnore": [
+		"output"
+	],
+	"trailing-spaces.showStatusBarMessage": true,
+	"trailing-spaces.syntaxIgnore": [],
 	// WARN: Enabling this causes issues writing code according to indentation rules
 	"trailing-spaces.trimOnSave": false,
 	// Extension: YAML

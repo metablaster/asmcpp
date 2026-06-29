@@ -1,4 +1,6 @@
 
+# https://git-scm.com/docs/gitignore
+
 #
 # Visual Studio specific files and directories
 # NOTE: The "i" prefix in front of a file stands for "incremental"
@@ -79,6 +81,13 @@
 
 # Visual Studio hidden solution directory (VS 2019)
 .vs/
+
+#
+# Assembler listing files
+#
+*.list
+*.lis
+*.lst
 
 #
 # Linux specific files and directories
