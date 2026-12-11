@@ -1,5 +1,5 @@
 /*
- * asmcpp - Linux audit tool
+ * asmcpp - vscode setup for asm and C++
  * This file is part of asmcpp, see https://github.com/metablaster/asmcpp
  * Released under the GPLv2, see https://github.com/metablaster/asmcpp/blob/master/LICENSE.md
  *

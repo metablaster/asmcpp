@@ -1,7 +1,7 @@
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ; Hello World for Win64 Intel x64 Assembly
 ;
-; by fruel (https: / / github.com / fruel)
+; by fruel (https://github.com/fruel/hello-world)
 ; 13 June 2016
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
