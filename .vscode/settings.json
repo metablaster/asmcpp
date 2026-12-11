@@ -45,11 +45,11 @@
 	"editor.comments.ignoreEmptyLines": false,
 	// PSUseConsistentIndentation
 	"editor.detectIndentation": false,
-	"editor.formatOnPaste": true,
+	"editor.formatOnPaste": false,
 	"editor.formatOnSave": true,
-	"editor.formatOnType": true,
+	"editor.formatOnType": false,
 	"editor.insertSpaces": false,
-	"editor.largeFileOptimizations": false,
+	"editor.largeFileOptimizations": true,
 	"editor.minimap.enabled": true,
 	"editor.minimap.showSlider": "always",
 	// https://code.visualstudio.com/docs/editor/intellisense
@@ -63,8 +63,9 @@
 	"editor.rulers": [
 		{
 			"color": "#4063ff",
-			// Recommended line width
-			"column": 100
+			// Recommended line width (87 + new line)
+			// For side by side documents with minimap enabled
+			"column": 87
 		},
 		{
 			"color": "#ff0000",
@@ -74,9 +75,26 @@
 	],
 	"editor.scrollbar.horizontalScrollbarSize": 20,
 	"editor.scrollBeyondLastLine": true,
-	// Work around ugly syntax highlighting:
-	// ISSUE: https://github.com/PowerShell/vscode-powershell/issues/3221
-	"editor.semanticHighlighting.enabled": false,
+	"editor.semanticTokenColorCustomizations": {
+		"[Dark Modern]": {
+			// Work around ugly syntax highlighting:
+			// ISSUE: https://github.com/PowerShell/vscode-powershell/issues/3221
+			"enabled": true,
+			"rules": {
+				// "macro": "#beb7ff",
+				// "parameter": "#c8c8c8",
+				// "keyword": "#569cd6",
+				// "variable": "#9cdcfe",
+				// "enumMember": "#b5cea8",
+				// "number": "#b5cea8",
+				// "string": "#ce9178",
+				// "namespace": "#ce9178",
+				// "typeParameter": "#c8c8c8",
+				// "operator": "#569cd6",
+				// "memberOperatorOverload": "#569cd6"
+			}
+		}
+	},
 	"editor.snippetSuggestions": "inline",
 	"editor.tabSize": 4,
 	"editor.tokenColorCustomizations": {
@@ -90,10 +108,8 @@
 	"explorer.confirmDragAndDrop": false,
 	// VSCode: Workspace files
 	"files.associations": {
+		"*.{asm,inc,s,nasm,yasm,-----------------------------------------}": "asm-x86-nasm",
 		"LICENSE": "plaintext",
-		"*.{a80,z80,asm,inc,s}": "asm-collection",
-		"*.{list,lis}": "asm-list-file",
-		"*.lst": "asm-list-file",
 		"*.vssettings": "xml",
 		"*.env": "dotenv",
 		"*.conf": "properties",
@@ -192,9 +208,11 @@
 		"unistd.h": "c",
 		"stdlib.h": "c",
 		"stdint.h": "c",
-		"encryption.h": "c",
-		"crypter.h": "c",
-		"elf_utils.h": "c"
+		"fstream": "cpp",
+		"span": "cpp",
+		"text_encoding": "cpp",
+		"source_location": "cpp",
+		"unordered_set": "cpp"
 	},
 	"files.autoSave": "afterDelay",
 	"files.autoSaveDelay": 500,
@@ -243,6 +261,9 @@
 	"C_Cpp.autocomplete": "default",
 	"C_Cpp.autocompleteAddParentheses": true,
 	"C_Cpp.caseSensitiveFileSupport": "enabled",
+	// "C_Cpp.clang_format_path": "",
+	// "C_Cpp.clang_format_style": "file",
+	"C_Cpp.codeAnalysis.clangTidy.codeAction.formatFixes": true,
 	"C_Cpp.codeFolding": "enabled",
 	"C_Cpp.configurationWarnings": "enabled",
 	"C_Cpp.debugger.useBacktickCommandSubstitution": false,
@@ -254,11 +275,13 @@
 	"C_Cpp.default.cStandard": "c23",
 	"C_Cpp.default.cppStandard": "c++23",
 	"C_Cpp.default.intelliSenseMode": "linux-gcc-x64",
-	"C_Cpp.default.includePath": [],
+	"C_Cpp.default.includePath": [
+		"${default}"
+	],
 	"C_Cpp.default.forcedInclude": [],
 	"C_Cpp.default.defines": [],
 	// "C_Cpp.default.configurationProvider": "",
-	// "C_Cpp.default.mergeConfigurations": false,
+	"C_Cpp.default.mergeConfigurations": false,
 	// "C_Cpp.default.dotConfig": "",
 	"C_Cpp.default.customConfigurationVariables": null,
 	"C_Cpp.default.browse.path": [],
@@ -269,11 +292,12 @@
 	"C_Cpp.default.windowsSdkVersion": "10.0.22621.0",
 	// "C_Cpp.default.macFrameworkPath": [],
 	"C_Cpp.commentContinuationPatterns": [
-		// NOTE: Don't use "/**" because comments are handled by Doxygen Documentation Generator
-		//"///"
-		// "/**"
+		{
+			"begin": "/**",
+			"continue": " * "
+		}
 	],
-	"C_Cpp.doxygen.generatedStyle": "///", // Don't use "/**"
+	"C_Cpp.doxygen.generatedStyle": "/**", // Don't use "/**"
 	// NOTE: false because it's handled by Doxygen Documentation Generator
 	"C_Cpp.doxygen.generateOnType": false,
 	"C_Cpp.doxygen.sectionTags": [
@@ -313,7 +337,7 @@
 	"C_Cpp.inactiveRegionBackgroundColor": "",
 	"C_Cpp.inactiveRegionOpacity": 0.55,
 	"C_Cpp.legacyCompilerArgsBehavior": false,
-	"C_Cpp.loggingLevel": "Warning",
+	"C_Cpp.loggingLevel": "Error",
 	"C_Cpp.maxSymbolSearchResults": 5000,
 	"C_Cpp.markdownInComments": "disabled",
 	"C_Cpp.preferredPathSeparator": "Forward Slash",
@@ -811,7 +835,7 @@
 	"doxdocgen.c.commentPrefix": " * ",
 	"doxdocgen.c.firstLine": "/**",
 	// NOTE: For "*/" to work C_Cpp.doxygen must have some other trigger sequence like ///
-	"doxdocgen.c.lastLine": "*/",
+	"doxdocgen.c.lastLine": " */",
 	"doxdocgen.c.triggerSequence": "/**",
 	"doxdocgen.file.fileTemplate": "@file {name}",
 	"doxdocgen.file.versionTag": "@version 0.1",
@@ -1033,7 +1057,7 @@
 	// Extension: Todo Tree
 	"todo-tree.ripgrep.ripgrep": "/usr/bin/rg", // sudo apt install ripgrep
 	// NOTE: For markdown settings https://github.com/Gruntfuggly/todo-tree#markdown-support
-	"todo-tree.filtering.includeHiddenFiles": false,
+	"todo-tree.filtering.includeHiddenFiles": true,
 	"todo-tree.filtering.useBuiltInExcludes": "file and search excludes",
 	"todo-tree.general.debug": false,
 	"todo-tree.general.revealBehaviour": "start of todo",
@@ -1270,6 +1294,9 @@
 	"yaml.format.singleQuote": false,
 	"yaml.hover": true,
 	"yaml.maxItemsComputed": 5000,
+	"yaml.schemas": {
+		"https://json.schemastore.org/clang-format.json": ".clang-format"
+	},
 	"yaml.schemaStore.enable": true,
 	"yaml.schemaStore.url": "https://www.schemastore.org/api/json/catalog.json",
 	"yaml.style.flowMapping": "allow",
