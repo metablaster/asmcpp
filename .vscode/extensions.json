@@ -27,6 +27,8 @@
 		"yzhang.markdown-all-in-one",
 		// markdownlint
 		"davidanson.vscode-markdownlint",
+		// NASM Code Lens
+		"maziac.asm-code-lens",
 		// PowerShell
 		"ms-vscode.powershell",
 		// Select Line Status Bar

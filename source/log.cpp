@@ -22,11 +22,19 @@ namespace asmcpp {
 #ifdef ASMCPP_NDEBUG
 		std::filesystem::path home_dir;
 
+	#ifdef __linux__
 		if (const char* home = std::getenv("HOME")) {
 			home_dir = home;
 		} else if (passwd* entry = getpwuid(getuid()); entry && entry->pw_dir) {
 			home_dir = entry->pw_dir;
 		}
+	#elif defined _WIN32
+		if (const char* home = std::getenv("HOME")) {
+			home_dir = home;
+		} else if (const char* user_profile = std::getenv("USERPROFILE")) {
+			home_dir = user_profile;
+		}
+	#endif
 #endif // ASMCPP_NDEBUG
 		std::filesystem::path log_path{ filename };
 #ifdef ASMCPP_NDEBUG
