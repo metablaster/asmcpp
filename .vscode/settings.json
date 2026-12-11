@@ -299,6 +299,7 @@
 	],
 	"C_Cpp.doxygen.generatedStyle": "/**", // Don't use "/**"
 	// NOTE: false because it's handled by Doxygen Documentation Generator
+	"C_Cpp.doxygen.generateOnCodeAction": false,
 	"C_Cpp.doxygen.generateOnType": false,
 	"C_Cpp.doxygen.sectionTags": [
 		"attention",
@@ -321,6 +322,7 @@
 		"**/.vs": true
 	},
 	"C_Cpp.hover": "default",
+	"C_Cpp.hoverShowTypeSizeAndAlignment": true,
 	"C_Cpp.inlayHints.autoDeclarationTypes.showOnLeft": false,
 	"C_Cpp.inlayHints.autoDeclarationTypes.enabled": false,
 	"C_Cpp.inlayHints.parameterNames.suppressWhenArgumentContainsName": true,

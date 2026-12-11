@@ -228,6 +228,10 @@ RequiresExpressionIndentation: OuterScope
 # NOTE: Not recommended without BreakAfterReturnType: ExceptShortType
 IndentWrappedFunctionNames: false
 
+# If true, clang-format will indent the body of an export { ... } block.
+# This doesn't affect the formatting of anything else related to exported declarations
+IndentExportBlock: true
+
 # Indent case label blocks one level from the case label
 # When true, the block gets indented as a scope block
 # When false, the block following the case label uses the same indentation level as for the case label,
@@ -242,11 +246,6 @@ IndentCaseLabels: true
 # OuterScope: For statements within block scope, align lambda body relative to the indentation level
 # of the outer scope the lambda signature resides in
 LambdaBodyIndentation: OuterScope
-
-# If true, clang-format will indent the body of an export { ... } block.
-# This doesn't affect the formatting of anything else related to exported declarations
-# NOTE: No test because not standard C++
-# IndentExportBlock: false
 
 #
 # Alignment

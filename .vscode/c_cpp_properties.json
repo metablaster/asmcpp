@@ -66,17 +66,17 @@
 		// echo | gcc -xc++ -E -v -
 		// To confirm g++ uses precompiled header add '-H' and watch for ! prior pch
 		// NOTE: Using '-S' and -c in same time to output multiple files not possible with g++
-		"g++FixedFlags": "'-std=c++23' '-fvisibility=hidden' '-fvisibility-inlines-hidden' '-fdiagnostics-color=always' '-pedantic-errors' '-Wall' '-Wextra'",
+		"g++FixedFlags": "'-std=c++23' '-fmodules-ts' '-fdiagnostics-color=always' '-pedantic-errors' '-Wall' '-Wextra'",
 		"g++DebugFlags": "'-ggdb'",
 		"g++ReleaseFlags": "'-g0'",
 		"g++X64Flags": "",
 		"g++X86Flags": "",
 		"g++ConsoleFlags": "'-fPIE'",
 		"g++GuiFlags": "'-fPIE'",
-		"g++DynamicFlags": "'-fPIC'",
+		"g++DynamicFlags": "'-fPIC' '-fvisibility=hidden' '-fvisibility-inlines-hidden'",
 		"g++StaticFlags": "",
 		"g++TargetFlags": "${g++ConsoleFlags}",
-		"g++OutputFlags": "",
+		"g++OutputFlags": "'-fmodule-mapper=|@g++-mapper-server -r'${workspaceFolder}/intermediate/${debugConfiguration}${platformX64}",
 		// g++ compiler defines
 		"g++FixedDefines": "",
 		"g++DebugDefines": "'-D ASMCPP_DEBUG'",
@@ -181,7 +181,10 @@
 		{
 			"name": "Linux-Debug-64",
 			"compilerPath": "${g++Compiler}",
-			"compilerArgs": [],
+			"compilerArgs": [
+				// HACK: -fmodules works but should be -fmodules-ts, it also breaks intellisense of regular files
+				"-fmodules-ts"
+			],
 			// "compileCommands": "${workspaceFolder}/build/compile_commands.json",
 			"cStandard": "c23",
 			"cppStandard": "c++23",
@@ -261,10 +264,7 @@
 			"browse": {
 				"path": [
 					"${includeDir}",
-					"${sourceDir}",
-					"/usr/include/apt-pkg",
-					"/usr/include/rpm",
-					"/usr/include/*"
+					"${sourceDir}"
 				],
 				"limitSymbolsToIncludedHeaders": true,
 				"databaseFilename": "${intellisenseDir}/${debugConfiguration}${platformX64}/browse.g++.db"
@@ -273,7 +273,9 @@
 		{
 			"name": "Linux-Release-x64",
 			"compilerPath": "${g++Compiler}",
-			"compilerArgs": [],
+			"compilerArgs": [
+				"-fmodules-ts"
+			],
 			"cStandard": "c23",
 			"cppStandard": "c++23",
 			"intelliSenseMode": "linux-gcc-x64",
@@ -350,10 +352,7 @@
 			"browse": {
 				"path": [
 					"${includeDir}",
-					"${sourceDir}",
-					"/usr/include/apt-pkg",
-					"/usr/include/rpm",
-					"/usr/include/*"
+					"${sourceDir}"
 				],
 				"limitSymbolsToIncludedHeaders": true,
 				"databaseFilename": "${intellisenseDir}/${releaseConfiguration}${platformX64}/browse.g++.db"

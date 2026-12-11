@@ -182,6 +182,11 @@ using VerySuperDuperJumboAsHellLongReturnTypeWhichExceedsSomeLengthLimit = void;
 VerySuperDuperJumboAsHellLongReturnTypeWhichExceedsSomeLengthLimit
 LoooooooooooooooooooooooooooooooongFunctionDeclaration();
 
+/* IndentExportBlock */
+// export {
+// 	int test = 0;
+// }
+
 void TestIndentation() {
 	/* IndentCaseBlocks */
 	switch (4) {
