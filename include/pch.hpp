@@ -1,0 +1,40 @@
+/*
+ * asmcpp - Linux audit tool
+ * This file is part of asmcpp, see https://github.com/metablaster/asmcpp
+ * Released under the GPLv2, see https://github.com/metablaster/asmcpp/blob/master/LICENSE.md
+ *
+ * Copyright (C) 2026 metablaster zebal@protonmail.ch
+ */
+
+/**
+ * @file pch.hpp
+ * @brief This is a precompiled header file
+ * Files listed below are compiled only once, improving build performance for future builds
+ * This also affects intelliSense performance, including code completion and code browsing features
+ * However, files listed here are ALL re-compiled if any one of them is updated between builds
+ * Do not add files here that you will be updating frequently as this negates the performance advantage
+ */
+
+#ifndef PCH_HPP
+#define PCH_HPP
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+
+#include <pwd.h>           // log.cpp
+#include <unistd.h>        // log.cpp (getpwuid), software.cpp (access)
+
+#include <chrono>          // log.cpp
+#include <cstdlib>         // log.cpp
+#include <ctime>           // log.cpp
+#include <filesystem>      // log.cpp
+#include <fstream>         // log.cpp
+#include <iomanip>         // log.cpp
+#include <iostream>        // log.cpp
+#include <source_location> // log.cpp
+#include <sstream>         // log.cpp
+#include <string>          // log.cpp
+
+#pragma GCC diagnostic pop
+
+#endif // PCH_HPP

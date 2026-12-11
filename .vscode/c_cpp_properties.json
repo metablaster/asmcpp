@@ -16,10 +16,10 @@
 			"BOOST_ALL_DYN_LINK"
 		],
 		"intellisenseDebugDefines": [
-			"SYSCHECK_DEBUG"
+			"ASMCPP_DEBUG"
 		],
 		"intellisenseReleaseDefines": [
-			"SYSCHECK_NDEBUG"
+			"ASMCPP_NDEBUG"
 		],
 		"intellisenseDir": "${workspaceFolder}${/}intellisense",
 		"sourceDir": "${workspaceFolder}${/}source",
@@ -79,8 +79,8 @@
 		"g++OutputFlags": "",
 		// g++ compiler defines
 		"g++FixedDefines": "",
-		"g++DebugDefines": "'-D SYSCHECK_DEBUG'",
-		"g++ReleaseDefines": "'-D SYSCHECK_NDEBUG'",
+		"g++DebugDefines": "'-D ASMCPP_DEBUG'",
+		"g++ReleaseDefines": "'-D ASMCPP_NDEBUG'",
 		"g++ConsoleDefines": "",
 		"g++GuiDefines": "",
 		"g++DynamicDefines": "",
@@ -144,8 +144,8 @@
 		// MSVC compiler defines
 		// TODO: If using UNICODE define \"/D _UNICODE\" \"/D UNICODE\"
 		"msvcFixedDefines": "\"/D WIN32_LEAN_AND_MEAN\" \"/D NOMINMAX\" \"/D STRICT\"",
-		"msvcDebugDefines": "\"/D _DEBUG\" \"/D SYSCHECK_DEBUG\"",
-		"msvcReleaseDefines": "\"/D NDEBUG\" \"/D SYSCHECK_NDEBUG\"",
+		"msvcDebugDefines": "\"/D _DEBUG\" \"/D ASMCPP_DEBUG\"",
+		"msvcReleaseDefines": "\"/D ASMCPP_NDEBUG\"",
 		"msvcConsoleDefines": "\"/D _CONSOLE\"",
 		"msvcGuiDefines": "\"/D _WINDOWS\"",
 		"msvcDynamicDefines": "\"/D _USRDLL\" \"/D _WINDLL\" \"/D _WINDOWS\"",

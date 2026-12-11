@@ -929,7 +929,7 @@
 				"args": [
 					"-s",
 					"0",
-					"${workspaceFolder}/syscheck.log"
+					"${workspaceFolder}/asmcpp.log"
 				]
 			},
 			"windows": {
@@ -937,7 +937,7 @@
 				// TODO: truncate alternative for Windows
 				"command": "del 2> nul",
 				"args": [
-					"${workspaceFolder}\\syscheck.log"
+					"${workspaceFolder}\\asmcpp.log"
 				]
 			},
 			"runOptions": {
