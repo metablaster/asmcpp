@@ -138,6 +138,8 @@
 # Project specific files and directories
 #
 
+/**/imgui.ini
+
 # Build directory
 /build
 

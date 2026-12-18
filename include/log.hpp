@@ -22,6 +22,7 @@
 
 namespace asmcpp {
 	/**
+	 * @class Log
 	 * @brief Logging class
 	 */
 	class ASMCPP_EXPORT Log {

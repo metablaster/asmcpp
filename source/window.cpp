@@ -18,49 +18,140 @@
 #include "exception.hpp" // vkException
 
 namespace asmcpp {
-	void Window::Cleanup() {
-		if (_device != VK_NULL_HANDLE) {
-			const VkResult result = vkDeviceWaitIdle(_device);
+	Window::Window(int width, int height, const std::string& title) {
+		glfwSetErrorCallback(Window::glfwErrorCallback);
+
+		if (glfwVulkanSupported() != GLFW_TRUE) {
+			Cleanup();
+			throw std::runtime_error("Vulkan loader/ICD not found");
+		}
+
+		// Tell GLFW not to create an OpenGL context
+		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+
+		_window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
+		if (_window == nullptr) {
+			Cleanup();
+			throw std::runtime_error("Failed to create GLFW window");
+		}
+
+		glfwSetWindowUserPointer(_window, this);
+		glfwSetFramebufferSizeCallback(_window, [](GLFWwindow* window, int, int) {
+			static_cast<Window*>(glfwGetWindowUserPointer(window))->OnResize();
+		});
+
+		CreateInstance(title.c_str());
+		CreateWindowSurface();
+		CreateLogicalDevice();
+
+		vkGetDeviceQueue(_device, _queue_family_index, 0, &_queue);
+
+		if (!WaitForFramebuffer()) {
+			Cleanup();
+			throw std::runtime_error("Window closed before it was shown");
+		}
+
+		CreateSwapchain();
+		CreateRenderPass();
+		CreateFrameBuffers();
+
+		// Create command pool
+		VkCommandPoolCreateInfo cpci{ };
+		cpci.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+		cpci.queueFamilyIndex = _queue_family_index;
+		cpci.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+
+		VkResult result = vkCreateCommandPool(_device, &cpci, nullptr, &_pool);
+		if (result != VK_SUCCESS) {
+			Cleanup();
+			throw vkException("Failed to create command pool", result);
+		}
+
+		AllocateCommandBuffers();
+		CreateSemaphores();
+		CreateRenderFinishedSemaphores();
+		InitImGui();
+	}
+
+	Window::~Window() {
+		Cleanup();
+	}
+
+	void Window::Run() {
+		VkResult result = VK_SUCCESS;
+		VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+
+		// Main loop
+		while (!glfwWindowShouldClose(_window)) {
+			glfwPollEvents();
+
+			result = vkWaitForFences(_device, 1, &_in_flight, VK_TRUE, UINT64_MAX);
 			if (result != VK_SUCCESS) {
-				std::cerr << "Failed to wait for device idle " << string_VkResult(result) << std::endl;
+				Cleanup();
+				throw vkException("Failed to wait for fences", result);
 			}
 
-			vkDestroyFence(_device, _in_flight, nullptr);
-			for (auto semaphore : _render_finished) {
-				vkDestroySemaphore(_device, semaphore, nullptr);
-			}
-			vkDestroySemaphore(_device, _image_available, nullptr);
-
-			ShutdownImGui();
-
-			// _cmd_buffers are freed when the command pool is destroyed
-			vkDestroyCommandPool(_device, _pool, nullptr);
-			for (auto buffer : _frame_buffers) {
-				vkDestroyFramebuffer(_device, buffer, nullptr);
-			}
-			vkDestroyRenderPass(_device, _render_pass, nullptr);
-			for (auto view : _views) {
-				vkDestroyImageView(_device, view, nullptr);
-			}
-			vkDestroySwapchainKHR(_device, _swapchain, nullptr);
-			// _queue is released when vkDestroyDevice runs
-			vkDestroyDevice(_device, nullptr);
-			_device = VK_NULL_HANDLE;
-		}
-
-		if (_instance != VK_NULL_HANDLE) {
-			if (_surface != VK_NULL_HANDLE) {
-				vkDestroySurfaceKHR(_instance, _surface, nullptr);
-				_surface = VK_NULL_HANDLE;
+			uint32_t index = 0;
+			result = vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, _image_available, VK_NULL_HANDLE, &index);
+			switch (result) {
+				case VK_SUCCESS:
+				case VK_SUBOPTIMAL_KHR:
+					break;
+				case VK_ERROR_OUT_OF_DATE_KHR:
+					if (RecreateSwapchain()) {
+						continue;
+					}
+					return;
+				default:
+					Cleanup();
+					throw vkException("Failed to acquire swapchain image", result);
 			}
 
-			vkDestroyInstance(_instance, nullptr);
-			_instance = VK_NULL_HANDLE;
-		}
+			// Reset the fence only after a successful acquire, so a skipped frame can't leave it unsignalled
+			result = vkResetFences(_device, 1, &_in_flight);
+			if (result != VK_SUCCESS) {
+				Cleanup();
+				throw vkException("Failed to reset fences", result);
+			}
 
-		if (_window != nullptr) {
-			glfwDestroyWindow(_window);
-			_window = nullptr;
+			RenderUI();
+			RecordCommandBuffer(index, ImGui::GetDrawData());
+
+			VkSubmitInfo si{ };
+			si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+			si.waitSemaphoreCount = 1;
+			si.pWaitSemaphores = &_image_available;
+			si.pWaitDstStageMask = &wait_stage;
+			si.commandBufferCount = 1;
+			si.pCommandBuffers = &_cmd_buffers[index];
+			si.signalSemaphoreCount = 1;
+			si.pSignalSemaphores = &_render_finished[index];
+
+			result = vkQueueSubmit(_queue, 1, &si, _in_flight);
+			if (result != VK_SUCCESS) {
+				Cleanup();
+				throw vkException("Failed to submit queue", result);
+			}
+
+			VkPresentInfoKHR pi{ };
+			pi.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+			pi.waitSemaphoreCount = 1;
+			pi.pWaitSemaphores = &_render_finished[index];
+			pi.swapchainCount = 1;
+			pi.pSwapchains = &_swapchain;
+			pi.pImageIndices = &index;
+
+			// Present
+			result = vkQueuePresentKHR(_queue, &pi);
+			if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || _framebuffer_resized) {
+				_framebuffer_resized = false;
+				if (!RecreateSwapchain()) {
+					return;
+				}
+			} else if (result != VK_SUCCESS) {
+				Cleanup();
+				throw vkException("Queue not present", result);
+			}
 		}
 	}
 
@@ -96,7 +187,7 @@ namespace asmcpp {
 		}
 	}
 
-	void Window::CreateDevice() {
+	void Window::CreateLogicalDevice() {
 		// Physical device and a queue family that can draw and present
 		uint32_t dev_count = 0;
 		VkResult result = vkEnumeratePhysicalDevices(_instance, &dev_count, nullptr);
@@ -449,6 +540,71 @@ namespace asmcpp {
 		}
 	}
 
+	void Window::InitImGui() {
+		VkDescriptorPoolSize pool_sizes[] = { { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 16 } };
+
+		VkDescriptorPoolCreateInfo pool_ci{ };
+		pool_ci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+		pool_ci.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+		pool_ci.maxSets = 16;
+		pool_ci.poolSizeCount = 1;
+		pool_ci.pPoolSizes = pool_sizes;
+
+		VkResult result = vkCreateDescriptorPool(_device, &pool_ci, nullptr, &_imgui_pool);
+		if (result != VK_SUCCESS) {
+			Cleanup();
+			throw vkException("Failed to create ImGui descriptor pool", result);
+		}
+
+		IMGUI_CHECKVERSION();
+		ImGui::CreateContext();
+		ImGui::StyleColorsDark();
+
+		ImGui_ImplGlfw_InitForVulkan(_window, true);
+
+		ImGui_ImplVulkan_InitInfo init_info{ };
+		init_info.Instance = _instance;
+		init_info.PhysicalDevice = _phy_device;
+		init_info.Device = _device;
+		init_info.QueueFamily = _queue_family_index;
+		init_info.Queue = _queue;
+		init_info.DescriptorPool = _imgui_pool;
+		init_info.MinImageCount = _swap_images_count;
+		init_info.ImageCount = _swap_images_count;
+		init_info.Subpass = 0;
+		init_info.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+
+		ImGui_ImplVulkan_Init(&init_info, _render_pass);
+		_imgui_initialized = true;
+	}
+
+	void Window::RenderUI() {
+		ImGui_ImplVulkan_NewFrame();
+		ImGui_ImplGlfw_NewFrame();
+		ImGui::NewFrame();
+
+		ImGui::Begin("Debug");
+		ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
+		ImGui::End();
+
+		ImGui::Render();
+	}
+
+	bool Window::WaitForFramebuffer() {
+		int width = 0, height = 0;
+		glfwGetFramebufferSize(_window, &width, &height);
+
+		while (width == 0 || height == 0) {
+			if (glfwWindowShouldClose(_window)) {
+				return false;
+			}
+			glfwWaitEvents();
+			glfwGetFramebufferSize(_window, &width, &height);
+		}
+
+		return true;
+	}
+
 	void Window::OnResize() {
 		_framebuffer_resized = true;
 	}
@@ -507,57 +663,50 @@ namespace asmcpp {
 		std::cerr << "GLFW error: " << code << " " << description << std::endl;
 	}
 
-	bool Window::WaitForFramebuffer() {
-		int width = 0, height = 0;
-		glfwGetFramebufferSize(_window, &width, &height);
-
-		while (width == 0 || height == 0) {
-			if (glfwWindowShouldClose(_window)) {
-				return false;
+	void Window::Cleanup() {
+		if (_device != VK_NULL_HANDLE) {
+			const VkResult result = vkDeviceWaitIdle(_device);
+			if (result != VK_SUCCESS) {
+				std::cerr << "Failed to wait for device idle " << string_VkResult(result) << std::endl;
 			}
-			glfwWaitEvents();
-			glfwGetFramebufferSize(_window, &width, &height);
+
+			vkDestroyFence(_device, _in_flight, nullptr);
+			for (auto semaphore : _render_finished) {
+				vkDestroySemaphore(_device, semaphore, nullptr);
+			}
+			vkDestroySemaphore(_device, _image_available, nullptr);
+
+			ShutdownImGui();
+
+			// _cmd_buffers are freed when the command pool is destroyed
+			vkDestroyCommandPool(_device, _pool, nullptr);
+			for (auto buffer : _frame_buffers) {
+				vkDestroyFramebuffer(_device, buffer, nullptr);
+			}
+			vkDestroyRenderPass(_device, _render_pass, nullptr);
+			for (auto view : _views) {
+				vkDestroyImageView(_device, view, nullptr);
+			}
+			vkDestroySwapchainKHR(_device, _swapchain, nullptr);
+			// _queue is released when vkDestroyDevice runs
+			vkDestroyDevice(_device, nullptr);
+			_device = VK_NULL_HANDLE;
 		}
 
-		return true;
-	}
+		if (_instance != VK_NULL_HANDLE) {
+			if (_surface != VK_NULL_HANDLE) {
+				vkDestroySurfaceKHR(_instance, _surface, nullptr);
+				_surface = VK_NULL_HANDLE;
+			}
 
-	void Window::InitImGui() {
-		VkDescriptorPoolSize pool_sizes[] = { { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 16 } };
-
-		VkDescriptorPoolCreateInfo pool_ci{ };
-		pool_ci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-		pool_ci.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
-		pool_ci.maxSets = 16;
-		pool_ci.poolSizeCount = 1;
-		pool_ci.pPoolSizes = pool_sizes;
-
-		VkResult result = vkCreateDescriptorPool(_device, &pool_ci, nullptr, &_imgui_pool);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create ImGui descriptor pool", result);
+			vkDestroyInstance(_instance, nullptr);
+			_instance = VK_NULL_HANDLE;
 		}
 
-		IMGUI_CHECKVERSION();
-		ImGui::CreateContext();
-		ImGui::StyleColorsDark();
-
-		ImGui_ImplGlfw_InitForVulkan(_window, true);
-
-		ImGui_ImplVulkan_InitInfo init_info{ };
-		init_info.Instance = _instance;
-		init_info.PhysicalDevice = _phy_device;
-		init_info.Device = _device;
-		init_info.QueueFamily = _queue_family_index;
-		init_info.Queue = _queue;
-		init_info.DescriptorPool = _imgui_pool;
-		init_info.MinImageCount = _swap_images_count;
-		init_info.ImageCount = _swap_images_count;
-		init_info.Subpass = 0;
-		init_info.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
-
-		ImGui_ImplVulkan_Init(&init_info, _render_pass);
-		_imgui_initialized = true;
+		if (_window != nullptr) {
+			glfwDestroyWindow(_window);
+			_window = nullptr;
+		}
 	}
 
 	void Window::ShutdownImGui() {
@@ -571,154 +720,6 @@ namespace asmcpp {
 		if (_imgui_pool != VK_NULL_HANDLE) {
 			vkDestroyDescriptorPool(_device, _imgui_pool, nullptr);
 			_imgui_pool = VK_NULL_HANDLE;
-		}
-	}
-
-	void Window::RenderUI() {
-		ImGui_ImplVulkan_NewFrame();
-		ImGui_ImplGlfw_NewFrame();
-		ImGui::NewFrame();
-
-		ImGui::Begin("Debug");
-		ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
-		ImGui::End();
-
-		ImGui::Render();
-	}
-
-	Window::Window(int width, int height, const std::string& title) {
-		glfwSetErrorCallback(Window::glfwErrorCallback);
-
-		if (glfwVulkanSupported() != GLFW_TRUE) {
-			Cleanup();
-			throw std::runtime_error("Vulkan loader/ICD not found");
-		}
-
-		// Tell GLFW not to create an OpenGL context
-		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-		_window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
-		if (_window == nullptr) {
-			Cleanup();
-			throw std::runtime_error("Failed to create GLFW window");
-		}
-
-		glfwSetWindowUserPointer(_window, this);
-		glfwSetFramebufferSizeCallback(_window, [](GLFWwindow* window, int, int) {
-			static_cast<Window*>(glfwGetWindowUserPointer(window))->OnResize();
-		});
-
-		CreateInstance(title.c_str());
-		CreateWindowSurface();
-		CreateDevice();
-
-		vkGetDeviceQueue(_device, _queue_family_index, 0, &_queue);
-
-		if (!WaitForFramebuffer()) {
-			Cleanup();
-			throw std::runtime_error("Window closed before it was shown");
-		}
-
-		CreateSwapchain();
-		CreateRenderPass();
-		CreateFrameBuffers();
-
-		// Create command pool
-		VkCommandPoolCreateInfo cpci{ };
-		cpci.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
-		cpci.queueFamilyIndex = _queue_family_index;
-		cpci.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
-
-		VkResult result = vkCreateCommandPool(_device, &cpci, nullptr, &_pool);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create command pool", result);
-		}
-
-		AllocateCommandBuffers();
-		CreateSemaphores();
-		CreateRenderFinishedSemaphores();
-		InitImGui();
-	}
-
-	Window::~Window() {
-		Cleanup();
-	}
-
-	void Window::Run() {
-		VkResult result = VK_SUCCESS;
-		VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-
-		// Main loop
-		while (!glfwWindowShouldClose(_window)) {
-			glfwPollEvents();
-
-			result = vkWaitForFences(_device, 1, &_in_flight, VK_TRUE, UINT64_MAX);
-			if (result != VK_SUCCESS) {
-				Cleanup();
-				throw vkException("Failed to wait for fences", result);
-			}
-
-			uint32_t index = 0;
-			result = vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, _image_available, VK_NULL_HANDLE, &index);
-			switch (result) {
-				case VK_SUCCESS:
-				case VK_SUBOPTIMAL_KHR:
-					break;
-				case VK_ERROR_OUT_OF_DATE_KHR:
-					if (RecreateSwapchain()) {
-						continue;
-					}
-					return;
-				default:
-					Cleanup();
-					throw vkException("Failed to acquire swapchain image", result);
-			}
-
-			// Reset the fence only after a successful acquire, so a skipped frame can't leave it unsignalled
-			result = vkResetFences(_device, 1, &_in_flight);
-			if (result != VK_SUCCESS) {
-				Cleanup();
-				throw vkException("Failed to reset fences", result);
-			}
-
-			RenderUI();
-			RecordCommandBuffer(index, ImGui::GetDrawData());
-
-			VkSubmitInfo si{ };
-			si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-			si.waitSemaphoreCount = 1;
-			si.pWaitSemaphores = &_image_available;
-			si.pWaitDstStageMask = &wait_stage;
-			si.commandBufferCount = 1;
-			si.pCommandBuffers = &_cmd_buffers[index];
-			si.signalSemaphoreCount = 1;
-			si.pSignalSemaphores = &_render_finished[index];
-
-			result = vkQueueSubmit(_queue, 1, &si, _in_flight);
-			if (result != VK_SUCCESS) {
-				Cleanup();
-				throw vkException("Failed to submit queue", result);
-			}
-
-			VkPresentInfoKHR pi{ };
-			pi.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-			pi.waitSemaphoreCount = 1;
-			pi.pWaitSemaphores = &_render_finished[index];
-			pi.swapchainCount = 1;
-			pi.pSwapchains = &_swapchain;
-			pi.pImageIndices = &index;
-
-			// Present
-			result = vkQueuePresentKHR(_queue, &pi);
-			if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || _framebuffer_resized) {
-				_framebuffer_resized = false;
-				if (!RecreateSwapchain()) {
-					return;
-				}
-			} else if (result != VK_SUCCESS) {
-				Cleanup();
-				throw vkException("Queue not present", result);
-			}
 		}
 	}
 } // namespace asmcpp

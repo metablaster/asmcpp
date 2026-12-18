@@ -8,7 +8,7 @@
 
 /**
  * @file main.cpp
- * @brief program entry point
+ * @brief Program entry point
  */
 
 #include "pch.hpp"       // Precompiled header
@@ -20,6 +20,7 @@ using namespace asmcpp;
 
 int main(/* int argc, char* argv[] */) {
 	Window* window = nullptr;
+	int status = EXIT_FAILURE;
 
 	try {
 		if (glfwInit() != GLFW_TRUE) {
@@ -35,6 +36,7 @@ int main(/* int argc, char* argv[] */) {
 
 		window = new Window(300, 200, "Vulkan");
 		window->Run();
+		status = EXIT_SUCCESS;
 	} catch (const std::runtime_error& re) {
 		std::cerr << re.what() << std::endl;
 	} catch (const vkException& ex) {
@@ -43,5 +45,5 @@ int main(/* int argc, char* argv[] */) {
 
 	delete window;
 	glfwTerminate();
-	return 0;
+	return status;
 }
