@@ -23,6 +23,7 @@
 
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>                   // window.hpp
+#include <imgui/imgui.h>                  // window.cpp
 #include <pwd.h>                          // log.cpp
 #include <unistd.h>                       // log.cpp (getpwuid), software.cpp (access)
 #include <vulkan/vk_enum_string_helper.h> // exception.cpp

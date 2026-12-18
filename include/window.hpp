@@ -11,6 +11,9 @@
  * @brief Window class declaration
  */
 
+#ifndef WINDOW_HPP
+#define WINDOW_HPP
+
 #include "dynamic.hpp" // ASMCPP_EXPORT
 
 #define GLFW_INCLUDE_VULKAN
@@ -26,11 +29,11 @@ namespace asmcpp {
 	 */
 	class ASMCPP_EXPORT Window {
 	private:
-		GLFWwindow* _window = nullptr;
-		VkInstance _instance = VK_NULL_HANDLE;
-		VkSurfaceKHR _surface = VK_NULL_HANDLE;
-		VkDevice _device = VK_NULL_HANDLE;
-		VkQueue _queue = VK_NULL_HANDLE; // No cleanup needed
+		GLFWwindow* _window = nullptr;          //< GLFW window pointer
+		VkInstance _instance = VK_NULL_HANDLE;  //< Vulkan instance
+		VkSurfaceKHR _surface = VK_NULL_HANDLE; //< Window surface Vulkan renders to
+		VkDevice _device = VK_NULL_HANDLE;      //< Logical devicd
+		VkQueue _queue = VK_NULL_HANDLE;        // No cleanup needed
 		VkSwapchainKHR _swapchain = VK_NULL_HANDLE;
 
 		std::vector<VkImageView> _views;
@@ -46,7 +49,7 @@ namespace asmcpp {
 		void Cleanup();
 
 		/* Shared for Create* functions below, no cleanup needed */
-		VkPhysicalDevice _phy_device = VK_NULL_HANDLE;
+		VkPhysicalDevice _phy_device = VK_NULL_HANDLE; //< Physical device
 		uint32_t _queue_family_index = 0;
 		VkSurfaceFormatKHR _surface_format{ };
 		VkExtent2D _extent{ };
@@ -55,7 +58,7 @@ namespace asmcpp {
 		void CreateInstance(const std::string& program_name);
 		void CreateWindowSurface();
 		void CreateDevice();
-		void CreateSwapchain();
+		void CreateSwapchain(VkSwapchainKHR old_swapchain = VK_NULL_HANDLE);
 		void CreateRenderPass();
 		void CreateFrameBuffers();
 		void CreateCommandBuffers();
@@ -67,6 +70,8 @@ namespace asmcpp {
 		void OnResize();
 		void RecreateSwapchain();
 
+		static void glfwErrorCallback(int code, const char* description);
+
 	public:
 		Window(int width, int height, const std::string& title);
 		~Window();
@@ -77,3 +82,5 @@ namespace asmcpp {
 		void Run();
 	};
 } // namespace asmcpp
+
+#endif // WINDOW_HPP

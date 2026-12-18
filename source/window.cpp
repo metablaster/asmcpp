@@ -57,9 +57,8 @@ namespace asmcpp {
 
 		if (_window != nullptr) {
 			glfwDestroyWindow(_window);
+			_window = nullptr;
 		}
-
-		glfwTerminate();
 	}
 
 	void Window::CreateInstance(const std::string& program_name) {
@@ -86,8 +85,6 @@ namespace asmcpp {
 	}
 
 	void Window::CreateWindowSurface() {
-		assert(_instance != VK_NULL_HANDLE);
-
 		// Create the surface that Vulkan will present to
 		const VkResult result = glfwCreateWindowSurface(_instance, _window, nullptr, &_surface);
 		if (result != VK_SUCCESS) {
@@ -97,8 +94,6 @@ namespace asmcpp {
 	}
 
 	void Window::CreateDevice() {
-		assert(_surface != VK_NULL_HANDLE);
-
 		// Physical device and a queue family that can draw and present
 		uint32_t dev_count = 0;
 		VkResult result = vkEnumeratePhysicalDevices(_instance, &dev_count, nullptr);
@@ -169,15 +164,36 @@ namespace asmcpp {
 		}
 	}
 
-	void Window::CreateSwapchain() {
-		assert(_device != VK_NULL_HANDLE);
+	/* Helper method for CreateSwapchain() */
+	static VkCompositeAlphaFlagBitsKHR ChooseCompositeAlpha(VkCompositeAlphaFlagsKHR supported) {
+		constexpr VkCompositeAlphaFlagBitsKHR preferred[] = {
+			VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+			VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR,
+			VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR,
+			VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR,
+		};
 
+		for (VkCompositeAlphaFlagBitsKHR flag : preferred) {
+			if (supported & flag) {
+				return flag;
+			}
+		}
+
+		// The spec requires at least one bit to be set, so this should not be reached
+		throw std::runtime_error("Surface reports no supported composite alpha mode");
+	}
+
+	void Window::CreateSwapchain(VkSwapchainKHR old_swapchain) {
 		// Swapchain
 		VkSurfaceCapabilitiesKHR caps;
-		vkGetPhysicalDeviceSurfaceCapabilitiesKHR(_phy_device, _surface, &caps);
+		VkResult result = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(_phy_device, _surface, &caps);
+		if (result != VK_SUCCESS) {
+			Cleanup();
+			throw vkException("Failed to get device surface capabilities", result);
+		}
 
 		uint32_t fmt_count = 0;
-		VkResult result = vkGetPhysicalDeviceSurfaceFormatsKHR(_phy_device, _surface, &fmt_count, nullptr);
+		result = vkGetPhysicalDeviceSurfaceFormatsKHR(_phy_device, _surface, &fmt_count, nullptr);
 		if (result != VK_SUCCESS) {
 			Cleanup();
 			throw vkException("Failed to get count of physical device surface formats", result);
@@ -188,6 +204,10 @@ namespace asmcpp {
 		if (result != VK_SUCCESS) {
 			Cleanup();
 			throw vkException("Failed to get physical device surface format", result);
+		}
+		if (formats.empty()) {
+			Cleanup();
+			throw std::runtime_error("No surface formats available");
 		}
 
 		_surface_format = formats[0];
@@ -221,13 +241,13 @@ namespace asmcpp {
 		swapchain_ci.imageColorSpace = _surface_format.colorSpace;
 		swapchain_ci.imageExtent = _extent;
 		swapchain_ci.imageArrayLayers = 1;
-		swapchain_ci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+		swapchain_ci.imageUsage = caps.supportedUsageFlags;
 		swapchain_ci.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
 		swapchain_ci.preTransform = caps.currentTransform;
-		swapchain_ci.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+		swapchain_ci.compositeAlpha = ChooseCompositeAlpha(caps.supportedCompositeAlpha);
 		swapchain_ci.presentMode = VK_PRESENT_MODE_FIFO_KHR; // always supported
 		swapchain_ci.clipped = VK_TRUE;
-		swapchain_ci.oldSwapchain = _swapchain;
+		swapchain_ci.oldSwapchain = old_swapchain;
 
 		result = vkCreateSwapchainKHR(_device, &swapchain_ci, nullptr, &_swapchain);
 		if (result != VK_SUCCESS) {
@@ -266,8 +286,6 @@ namespace asmcpp {
 	}
 
 	void Window::CreateRenderPass() {
-		assert(_swapchain != VK_NULL_HANDLE);
-
 		// Render pass: clear the colour attachment, then transition to present
 		VkAttachmentDescription att_desc{ };
 		att_desc.format = _surface_format.format;
@@ -310,8 +328,6 @@ namespace asmcpp {
 	}
 
 	void Window::CreateFrameBuffers() {
-		assert(_render_pass != VK_NULL_HANDLE);
-
 		_frame_buffers.resize(_swap_images_count);
 
 		for (uint32_t index = 0; index < _swap_images_count; ++index) {
@@ -333,8 +349,6 @@ namespace asmcpp {
 	}
 
 	void Window::CreateCommandBuffers() {
-		assert(_render_pass != VK_NULL_HANDLE);
-
 		// Command buffers: one per swapchain image, each recording the clear
 		VkCommandBufferAllocateInfo cbai{ };
 		cbai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
@@ -383,8 +397,6 @@ namespace asmcpp {
 	}
 
 	void Window::CreateSemaphores() {
-		assert(_render_pass != VK_NULL_HANDLE);
-
 		// Synchronisation
 		VkSemaphoreCreateInfo semaphore_info{ };
 		semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
@@ -407,17 +419,9 @@ namespace asmcpp {
 	}
 
 	void Window::CreateRenderFinishedSemaphores() {
-		assert(_device != VK_NULL_HANDLE);
-
 		// Synchronisation
 		VkSemaphoreCreateInfo semaphore_info{ };
 		semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-
-		for (auto semaphore : _render_finished) {
-			vkDestroySemaphore(_device, semaphore, nullptr);
-		}
-		_render_finished.clear();
-		// then recreate them for the new image count
 
 		_render_finished.resize(_swap_images_count);
 		for (uint32_t index = 0; index < _swap_images_count; ++index) {
@@ -450,7 +454,14 @@ namespace asmcpp {
 			throw vkException("Failed to wait for device idle", result);
 		}
 
+		VkSwapchainKHR old_swapchain = _swapchain; // just a copy of the handle value
+
 		// Destroy only what depends on the swapchain
+		for (auto semaphore : _render_finished) {
+			vkDestroySemaphore(_device, semaphore, nullptr);
+		}
+		_render_finished.clear();
+
 		for (auto buffer : _frame_buffers) {
 			vkDestroyFramebuffer(_device, buffer, nullptr);
 		}
@@ -464,20 +475,27 @@ namespace asmcpp {
 		}
 		_views.clear();
 
-		vkDestroySwapchainKHR(_device, _swapchain, nullptr);
-		_swapchain = VK_NULL_HANDLE;
+		// Create the new swapchain, telling the driver it may reuse resources from the old one
+		// queries caps/extent, creates swapchain and image views
+		CreateSwapchain(old_swapchain);
+
+		// Only now is it safe to destroy the old swapchain
+		if (old_swapchain != VK_NULL_HANDLE) {
+			vkDestroySwapchainKHR(_device, old_swapchain, nullptr);
+		}
 
 		// Rebuild with the current size
-		CreateSwapchain();      // queries caps/extent, creates swapchain and image views
 		CreateFrameBuffers();
 		CreateCommandBuffers(); // allocate and record, using the new extent
+		CreateRenderFinishedSemaphores();
+	}
+
+	void Window::glfwErrorCallback(int code, const char* description) {
+		std::cerr << "GLFW error: " << code << " " << description << std::endl;
 	}
 
 	Window::Window(int width, int height, const std::string& title) {
-		if (!glfwInit()) {
-			Cleanup();
-			throw std::runtime_error("Failed to init GLFW");
-		}
+		glfwSetErrorCallback(Window::glfwErrorCallback);
 
 		if (glfwVulkanSupported() != GLFW_TRUE) {
 			Cleanup();
@@ -493,8 +511,8 @@ namespace asmcpp {
 		}
 
 		glfwSetWindowUserPointer(_window, this);
-		glfwSetFramebufferSizeCallback(_window, [](GLFWwindow* w, int, int) {
-			static_cast<Window*>(glfwGetWindowUserPointer(w))->OnResize();
+		glfwSetFramebufferSizeCallback(_window, [](GLFWwindow* window, int, int) {
+			static_cast<Window*>(glfwGetWindowUserPointer(window))->OnResize();
 		});
 
 		CreateInstance(title.c_str());
@@ -507,7 +525,7 @@ namespace asmcpp {
 		CreateRenderPass();
 		CreateFrameBuffers();
 
-		// Command buffers: one per swapchain image, each recording the clear
+		// Create command pool
 		VkCommandPoolCreateInfo cpci{ };
 		cpci.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
 		cpci.queueFamilyIndex = _queue_family_index;
@@ -528,11 +546,14 @@ namespace asmcpp {
 	}
 
 	void Window::Run() {
+		VkResult result = VK_SUCCESS;
+		VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+
 		// Main loop
 		while (!glfwWindowShouldClose(_window)) {
 			glfwPollEvents();
 
-			VkResult result = vkWaitForFences(_device, 1, &_in_flight, VK_TRUE, UINT64_MAX);
+			result = vkWaitForFences(_device, 1, &_in_flight, VK_TRUE, UINT64_MAX);
 			if (result != VK_SUCCESS) {
 				Cleanup();
 				throw vkException("Failed to wait for fences", result);
@@ -540,14 +561,16 @@ namespace asmcpp {
 
 			uint32_t index = 0;
 			result = vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, _image_available, VK_NULL_HANDLE, &index);
-
-			if (result == VK_ERROR_OUT_OF_DATE_KHR) {
-				RecreateSwapchain();
-				continue;
-			}
-			if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
-				Cleanup();
-				throw vkException("Failed to acquire swapchain image", result);
+			switch (result) {
+				case VK_SUCCESS:
+				case VK_SUBOPTIMAL_KHR:
+					break;
+				case VK_ERROR_OUT_OF_DATE_KHR:
+					RecreateSwapchain();
+					continue;
+				default:
+					Cleanup();
+					throw vkException("Failed to acquire swapchain image", result);
 			}
 
 			// Reset the fence only after a successful acquire, so a skipped frame can't leave it unsignalled
@@ -556,8 +579,6 @@ namespace asmcpp {
 				Cleanup();
 				throw vkException("Failed to reset fences", result);
 			}
-
-			VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
 
 			VkSubmitInfo si{ };
 			si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;

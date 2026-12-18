@@ -22,6 +22,17 @@ int main(/* int argc, char* argv[] */) {
 	Window* window = nullptr;
 
 	try {
+		if (glfwInit() != GLFW_TRUE) {
+			const char* description;
+			static_cast<void>(glfwGetError(&description));
+
+			if (description) {
+				throw std::runtime_error(std::string("Failed to init GLFW ") + description);
+			}
+
+			throw std::runtime_error("Failed to init GLFW");
+		}
+
 		window = new Window(300, 200, "Vulkan");
 		window->Run();
 	} catch (const std::runtime_error& re) {
@@ -31,5 +42,6 @@ int main(/* int argc, char* argv[] */) {
 	}
 
 	delete window;
+	glfwTerminate();
 	return 0;
 }

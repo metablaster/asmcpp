@@ -267,7 +267,8 @@
 					"${includeDir}",
 					"${sourceDir}",
 					"/usr/include/GLFW",
-					"/usr/include/vulkan"
+					"/usr/include/vulkan",
+					"/usr/include/imgui"
 				],
 				"limitSymbolsToIncludedHeaders": true,
 				"databaseFilename": "${intellisenseDir}/${debugConfiguration}${platformX64}/browse.g++.db"
@@ -357,7 +358,8 @@
 					"${includeDir}",
 					"${sourceDir}",
 					"/usr/include/GLFW",
-					"/usr/include/vulkan"
+					"/usr/include/vulkan",
+					"/usr/include/imgui"
 				],
 				"limitSymbolsToIncludedHeaders": true,
 				"databaseFilename": "${intellisenseDir}/${releaseConfiguration}${platformX64}/browse.g++.db"
