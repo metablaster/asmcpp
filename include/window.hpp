@@ -22,6 +22,8 @@
 #include <string>       // std::string
 #include <vector>       // std::vector
 
+struct ImDrawData;
+
 namespace asmcpp {
 	/**
 	 * @class Window
@@ -32,7 +34,7 @@ namespace asmcpp {
 		GLFWwindow* _window = nullptr;          //< GLFW window pointer
 		VkInstance _instance = VK_NULL_HANDLE;  //< Vulkan instance
 		VkSurfaceKHR _surface = VK_NULL_HANDLE; //< Window surface Vulkan renders to
-		VkDevice _device = VK_NULL_HANDLE;      //< Logical devicd
+		VkDevice _device = VK_NULL_HANDLE;      //< Logical device
 		VkQueue _queue = VK_NULL_HANDLE;        // No cleanup needed
 		VkSwapchainKHR _swapchain = VK_NULL_HANDLE;
 
@@ -61,16 +63,27 @@ namespace asmcpp {
 		void CreateSwapchain(VkSwapchainKHR old_swapchain = VK_NULL_HANDLE);
 		void CreateRenderPass();
 		void CreateFrameBuffers();
-		void CreateCommandBuffers();
+		void AllocateCommandBuffers();
+		void RecordCommandBuffer(uint32_t index, ImDrawData* draw_data);
 		void CreateSemaphores();
 		void CreateRenderFinishedSemaphores();
 
 		/* Resizing logic */
 		bool _framebuffer_resized = false;
 		void OnResize();
-		void RecreateSwapchain();
+		bool RecreateSwapchain();
 
 		static void glfwErrorCallback(int code, const char* description);
+
+		// returns false if the window was closed while waiting
+		bool WaitForFramebuffer();
+
+		// private:
+		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE;
+		bool _imgui_initialized = false;
+		void InitImGui();
+		void ShutdownImGui();
+		void RenderUI();
 
 	public:
 		Window(int width, int height, const std::string& title);

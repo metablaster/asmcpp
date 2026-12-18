@@ -134,6 +134,7 @@
 					"${input:compilerCustomDefines}",
 					// Includes
 					"-I${input:includeDir}",
+					"-I/usr/include/imgui",
 					// Inputs
 					"${input:includeDir}/pch.hpp",
 					// Outputs
@@ -355,6 +356,7 @@
 					// NOTE: intermediateDir must be first to pick up precompiled header
 					"-I${input:intermediateDir}",
 					"-I${input:includeDir}",
+					"-I/usr/include/imgui",
 					// Inputs
 					"${file}",
 					// Outputs
@@ -426,6 +428,7 @@
 					// Includes
 					"-I${input:intermediateDir}",
 					"-I${input:includeDir}",
+					"-I/usr/include/imgui",
 					// Inputs
 					"${workspaceFolder}/source/*.cpp"
 				]
@@ -593,6 +596,8 @@
 					"-Wl,-rpath=${input:buildDir}",
 					"-lglfw",
 					"-lvulkan",
+					"-limgui",
+					"-lstb",
 					// Output
 					"--output=${input:buildDir}/${input:defaultProjectName}"
 				]

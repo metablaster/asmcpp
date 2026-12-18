@@ -7,7 +7,7 @@
  */
 
 /**
- * @file window.hpp
+ * @file window.cpp
  * @brief Window class definition
  */
 
@@ -30,6 +30,9 @@ namespace asmcpp {
 				vkDestroySemaphore(_device, semaphore, nullptr);
 			}
 			vkDestroySemaphore(_device, _image_available, nullptr);
+
+			ShutdownImGui();
+
 			// _cmd_buffers are freed when the command pool is destroyed
 			vkDestroyCommandPool(_device, _pool, nullptr);
 			for (auto buffer : _frame_buffers) {
@@ -241,7 +244,7 @@ namespace asmcpp {
 		swapchain_ci.imageColorSpace = _surface_format.colorSpace;
 		swapchain_ci.imageExtent = _extent;
 		swapchain_ci.imageArrayLayers = 1;
-		swapchain_ci.imageUsage = caps.supportedUsageFlags;
+		swapchain_ci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 		swapchain_ci.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
 		swapchain_ci.preTransform = caps.currentTransform;
 		swapchain_ci.compositeAlpha = ChooseCompositeAlpha(caps.supportedCompositeAlpha);
@@ -348,7 +351,7 @@ namespace asmcpp {
 		}
 	}
 
-	void Window::CreateCommandBuffers() {
+	void Window::AllocateCommandBuffers() {
 		// Command buffers: one per swapchain image, each recording the clear
 		VkCommandBufferAllocateInfo cbai{ };
 		cbai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
@@ -362,37 +365,50 @@ namespace asmcpp {
 			Cleanup();
 			throw vkException("Failed to allocate command buffers", result);
 		}
+	}
 
-		// The background colour (RGBA, 0..1): dark slate blue
+	void Window::RecordCommandBuffer(uint32_t index, ImDrawData* draw_data) {
+		VkCommandBuffer cmd = _cmd_buffers[index];
+
+		VkResult result = vkResetCommandBuffer(cmd, 0);
+		if (result != VK_SUCCESS) {
+			Cleanup();
+			throw vkException("Failed to reset command buffer", result);
+		}
+
+		VkCommandBufferBeginInfo bi{ };
+		bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+		result = vkBeginCommandBuffer(cmd, &bi);
+		if (result != VK_SUCCESS) {
+			Cleanup();
+			throw vkException("Failed to begin command buffer", result);
+		}
+
 		VkClearValue clear{ };
-		clear.color = { { 0.10F, 0.15F, 0.25F, 1.0F } };
+		clear.color = { { 0.44F, 0.54F, 0.59F, 1.0F } };
 
-		for (uint32_t index = 0; index < _swap_images_count; ++index) {
-			VkCommandBufferBeginInfo bi{ };
-			bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+		VkRenderPassBeginInfo rbi{ };
+		rbi.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+		rbi.renderPass = _render_pass;
+		rbi.framebuffer = _frame_buffers[index];
+		rbi.renderArea = { { 0, 0 }, _extent };
+		rbi.clearValueCount = 1;
+		rbi.pClearValues = &clear;
+		vkCmdBeginRenderPass(cmd, &rbi, VK_SUBPASS_CONTENTS_INLINE);
 
-			result = vkBeginCommandBuffer(_cmd_buffers[index], &bi);
-			if (result != VK_SUCCESS) {
-				Cleanup();
-				throw vkException("Failed to begin command buffer", result);
-			}
+		// Your own draw calls go here, before ImGui
+		// vkCmdBindPipeline(...); vkCmdDraw(...);
 
-			VkRenderPassBeginInfo rbi{ };
-			rbi.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-			rbi.renderPass = _render_pass;
-			rbi.framebuffer = _frame_buffers[index];
-			rbi.renderArea = { { 0, 0 }, _extent };
-			rbi.clearValueCount = 1;
-			rbi.pClearValues = &clear;
+		if (draw_data != nullptr) {
+			ImGui_ImplVulkan_RenderDrawData(draw_data, cmd);
+		}
 
-			vkCmdBeginRenderPass(_cmd_buffers[index], &rbi, VK_SUBPASS_CONTENTS_INLINE);
-			vkCmdEndRenderPass(_cmd_buffers[index]);
+		vkCmdEndRenderPass(cmd);
 
-			result = vkEndCommandBuffer(_cmd_buffers[index]);
-			if (result != VK_SUCCESS) {
-				Cleanup();
-				throw vkException("Failed to end command buffer", result);
-			}
+		result = vkEndCommandBuffer(cmd);
+		if (result != VK_SUCCESS) {
+			Cleanup();
+			throw vkException("Failed to end command buffer", result);
 		}
 	}
 
@@ -437,21 +453,16 @@ namespace asmcpp {
 		_framebuffer_resized = true;
 	}
 
-	void Window::RecreateSwapchain() {
-		// Pause while minimised (framebuffer size is zero)
-		int width = 0;
-		int height = 0;
-		glfwGetFramebufferSize(_window, &width, &height);
-
-		while (width == 0 || height == 0) {
-			glfwWaitEvents();
-			glfwGetFramebufferSize(_window, &width, &height);
-		}
-
+	bool Window::RecreateSwapchain() {
 		VkResult result = vkDeviceWaitIdle(_device);
 		if (result != VK_SUCCESS) {
 			Cleanup();
 			throw vkException("Failed to wait for device idle", result);
+		}
+
+		// Pause while minimised (framebuffer size is zero)
+		if (!WaitForFramebuffer()) {
+			return false; // window was closed, not an error
 		}
 
 		VkSwapchainKHR old_swapchain = _swapchain; // just a copy of the handle value
@@ -486,12 +497,93 @@ namespace asmcpp {
 
 		// Rebuild with the current size
 		CreateFrameBuffers();
-		CreateCommandBuffers(); // allocate and record, using the new extent
+		AllocateCommandBuffers(); // allocate and record, using the new extent
 		CreateRenderFinishedSemaphores();
+
+		return true;
 	}
 
 	void Window::glfwErrorCallback(int code, const char* description) {
 		std::cerr << "GLFW error: " << code << " " << description << std::endl;
+	}
+
+	bool Window::WaitForFramebuffer() {
+		int width = 0, height = 0;
+		glfwGetFramebufferSize(_window, &width, &height);
+
+		while (width == 0 || height == 0) {
+			if (glfwWindowShouldClose(_window)) {
+				return false;
+			}
+			glfwWaitEvents();
+			glfwGetFramebufferSize(_window, &width, &height);
+		}
+
+		return true;
+	}
+
+	void Window::InitImGui() {
+		VkDescriptorPoolSize pool_sizes[] = { { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 16 } };
+
+		VkDescriptorPoolCreateInfo pool_ci{ };
+		pool_ci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+		pool_ci.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+		pool_ci.maxSets = 16;
+		pool_ci.poolSizeCount = 1;
+		pool_ci.pPoolSizes = pool_sizes;
+
+		VkResult result = vkCreateDescriptorPool(_device, &pool_ci, nullptr, &_imgui_pool);
+		if (result != VK_SUCCESS) {
+			Cleanup();
+			throw vkException("Failed to create ImGui descriptor pool", result);
+		}
+
+		IMGUI_CHECKVERSION();
+		ImGui::CreateContext();
+		ImGui::StyleColorsDark();
+
+		ImGui_ImplGlfw_InitForVulkan(_window, true);
+
+		ImGui_ImplVulkan_InitInfo init_info{ };
+		init_info.Instance = _instance;
+		init_info.PhysicalDevice = _phy_device;
+		init_info.Device = _device;
+		init_info.QueueFamily = _queue_family_index;
+		init_info.Queue = _queue;
+		init_info.DescriptorPool = _imgui_pool;
+		init_info.MinImageCount = _swap_images_count;
+		init_info.ImageCount = _swap_images_count;
+		init_info.Subpass = 0;
+		init_info.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+
+		ImGui_ImplVulkan_Init(&init_info, _render_pass);
+		_imgui_initialized = true;
+	}
+
+	void Window::ShutdownImGui() {
+		if (_imgui_initialized) {
+			ImGui_ImplVulkan_Shutdown();
+			ImGui_ImplGlfw_Shutdown();
+			ImGui::DestroyContext();
+			_imgui_initialized = false;
+		}
+
+		if (_imgui_pool != VK_NULL_HANDLE) {
+			vkDestroyDescriptorPool(_device, _imgui_pool, nullptr);
+			_imgui_pool = VK_NULL_HANDLE;
+		}
+	}
+
+	void Window::RenderUI() {
+		ImGui_ImplVulkan_NewFrame();
+		ImGui_ImplGlfw_NewFrame();
+		ImGui::NewFrame();
+
+		ImGui::Begin("Debug");
+		ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
+		ImGui::End();
+
+		ImGui::Render();
 	}
 
 	Window::Window(int width, int height, const std::string& title) {
@@ -521,6 +613,11 @@ namespace asmcpp {
 
 		vkGetDeviceQueue(_device, _queue_family_index, 0, &_queue);
 
+		if (!WaitForFramebuffer()) {
+			Cleanup();
+			throw std::runtime_error("Window closed before it was shown");
+		}
+
 		CreateSwapchain();
 		CreateRenderPass();
 		CreateFrameBuffers();
@@ -529,6 +626,7 @@ namespace asmcpp {
 		VkCommandPoolCreateInfo cpci{ };
 		cpci.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
 		cpci.queueFamilyIndex = _queue_family_index;
+		cpci.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
 
 		VkResult result = vkCreateCommandPool(_device, &cpci, nullptr, &_pool);
 		if (result != VK_SUCCESS) {
@@ -536,9 +634,10 @@ namespace asmcpp {
 			throw vkException("Failed to create command pool", result);
 		}
 
-		CreateCommandBuffers();
+		AllocateCommandBuffers();
 		CreateSemaphores();
 		CreateRenderFinishedSemaphores();
+		InitImGui();
 	}
 
 	Window::~Window() {
@@ -566,8 +665,10 @@ namespace asmcpp {
 				case VK_SUBOPTIMAL_KHR:
 					break;
 				case VK_ERROR_OUT_OF_DATE_KHR:
-					RecreateSwapchain();
-					continue;
+					if (RecreateSwapchain()) {
+						continue;
+					}
+					return;
 				default:
 					Cleanup();
 					throw vkException("Failed to acquire swapchain image", result);
@@ -579,6 +680,9 @@ namespace asmcpp {
 				Cleanup();
 				throw vkException("Failed to reset fences", result);
 			}
+
+			RenderUI();
+			RecordCommandBuffer(index, ImGui::GetDrawData());
 
 			VkSubmitInfo si{ };
 			si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -608,7 +712,9 @@ namespace asmcpp {
 			result = vkQueuePresentKHR(_queue, &pi);
 			if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || _framebuffer_resized) {
 				_framebuffer_resized = false;
-				RecreateSwapchain();
+				if (!RecreateSwapchain()) {
+					return;
+				}
 			} else if (result != VK_SUCCESS) {
 				Cleanup();
 				throw vkException("Queue not present", result);

@@ -195,6 +195,8 @@
 				"${includeDir}",
 				// Path to precompiled header
 				"${intermediateDir}/${debugConfiguration}${platformX64}",
+				// ImGui
+				"/usr/include/imgui",
 				// System includes (list with: g++ -E -x c++ - -v < /dev/null)
 				// HACK: Usually, includePath should not include system includes; instead, set C_Cpp.default.compilerPath.
 				"/usr/include/c++/14",
@@ -288,6 +290,8 @@
 				"${includeDir}",
 				// Path to precompiled header
 				"${intermediateDir}/${releaseConfiguration}${platformX64}",
+				// ImGui
+				"/usr/include/imgui",
 				// System includes
 				"/usr/include/c++/14",
 				"/usr/include/x86_64-linux-gnu/c++/14",
