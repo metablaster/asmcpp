@@ -1,0 +1,79 @@
+/*
+ * asmcpp - vscode setup for asm and C++
+ * This file is part of asmcpp, see https://github.com/metablaster/asmcpp
+ * Released under the GPLv2, see https://github.com/metablaster/asmcpp/blob/master/LICENSE.md
+ *
+ * Copyright (C) 2026 metablaster zebal@protonmail.ch
+ */
+
+/**
+ * @file window.hpp
+ * @brief Window class declaration
+ */
+
+#include "dynamic.hpp" // ASMCPP_EXPORT
+
+#define GLFW_INCLUDE_VULKAN
+#include <GLFW/glfw3.h> // GLFWwindow
+
+#include <string>       // std::string
+#include <vector>       // std::vector
+
+namespace asmcpp {
+	/**
+	 * @class Window
+	 * @brief Sample window class using GLFW and Vulkan
+	 */
+	class ASMCPP_EXPORT Window {
+	private:
+		GLFWwindow* _window = nullptr;
+		VkInstance _instance = VK_NULL_HANDLE;
+		VkSurfaceKHR _surface = VK_NULL_HANDLE;
+		VkDevice _device = VK_NULL_HANDLE;
+		VkQueue _queue = VK_NULL_HANDLE; // No cleanup needed
+		VkSwapchainKHR _swapchain = VK_NULL_HANDLE;
+
+		std::vector<VkImageView> _views;
+		VkRenderPass _render_pass = VK_NULL_HANDLE;
+		std::vector<VkFramebuffer> _frame_buffers;
+
+		VkCommandPool _pool = VK_NULL_HANDLE;
+		std::vector<VkCommandBuffer> _cmd_buffers; // No cleanup needed
+		VkSemaphore _image_available = VK_NULL_HANDLE;
+		std::vector<VkSemaphore> _render_finished;
+		VkFence _in_flight = VK_NULL_HANDLE;
+
+		void Cleanup();
+
+		/* Shared for Create* functions below, no cleanup needed */
+		VkPhysicalDevice _phy_device = VK_NULL_HANDLE;
+		uint32_t _queue_family_index = 0;
+		VkSurfaceFormatKHR _surface_format{ };
+		VkExtent2D _extent{ };
+		uint32_t _swap_images_count = 0;
+
+		void CreateInstance(const std::string& program_name);
+		void CreateWindowSurface();
+		void CreateDevice();
+		void CreateSwapchain();
+		void CreateRenderPass();
+		void CreateFrameBuffers();
+		void CreateCommandBuffers();
+		void CreateSemaphores();
+		void CreateRenderFinishedSemaphores();
+
+		/* Resizing logic */
+		bool _framebuffer_resized = false;
+		void OnResize();
+		void RecreateSwapchain();
+
+	public:
+		Window(int width, int height, const std::string& title);
+		~Window();
+
+		Window(const Window&) = delete;
+		Window& operator=(const Window&) = delete;
+
+		void Run();
+	};
+} // namespace asmcpp

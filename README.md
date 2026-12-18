@@ -14,5 +14,5 @@ Take what you need, drop the rest
 - Complete VSCode JSON configuration files
 - clang-format config file to format C/C++ code (including test cpp file to test settings)
 - nasm and masm templates
-- Sample C++ source files to test configuration
+- Sample C++ source files to test configuration (defaults to sample Vulkan GUI)
 - Scripts to run assember (PS for Windows and Shell for Linux)

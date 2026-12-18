@@ -212,7 +212,8 @@
 		"span": "cpp",
 		"text_encoding": "cpp",
 		"source_location": "cpp",
-		"unordered_set": "cpp"
+		"unordered_set": "cpp",
+		"expected": "cpp"
 	},
 	"files.autoSave": "afterDelay",
 	"files.autoSaveDelay": 500,
@@ -286,7 +287,7 @@
 	"C_Cpp.default.customConfigurationVariables": null,
 	"C_Cpp.default.browse.path": [],
 	"C_Cpp.default.browse.limitSymbolsToIncludedHeaders": true,
-	"C_Cpp.default.browse.databaseFilename": "${workspaceFolder}/intellisense/browse.g++.db",
+	// "C_Cpp.default.browse.databaseFilename": "${workspaceFolder}/intellisense/browse.g++.db",
 	"C_Cpp.default.enableConfigurationSquiggles": true,
 	"C_Cpp.default.systemIncludePath": [],
 	"C_Cpp.default.windowsSdkVersion": "10.0.22621.0",
@@ -339,7 +340,7 @@
 	"C_Cpp.inactiveRegionBackgroundColor": "",
 	"C_Cpp.inactiveRegionOpacity": 0.55,
 	"C_Cpp.legacyCompilerArgsBehavior": false,
-	"C_Cpp.loggingLevel": "Error",
+	"C_Cpp.loggingLevel": "Warning",
 	"C_Cpp.maxSymbolSearchResults": 5000,
 	"C_Cpp.markdownInComments": "disabled",
 	"C_Cpp.preferredPathSeparator": "Forward Slash",

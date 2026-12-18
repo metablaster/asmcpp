@@ -14,6 +14,8 @@
 #ifndef LOG_HPP
 #define LOG_HPP
 
+#include "dynamic.hpp"     // ASMCPP_EXPORT
+
 #include <fstream>         // std::ofstream
 #include <source_location> // std::source_location
 #include <string>          // std::string_view
@@ -22,7 +24,7 @@ namespace asmcpp {
 	/**
 	 * @brief Logging class
 	 */
-	class Log {
+	class ASMCPP_EXPORT Log {
 	private:
 		/**
 		 * @brief file handle

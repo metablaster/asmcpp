@@ -574,8 +574,70 @@
 		//
 		// Linker tasks
 		// NOTE: Object files need to be specified before input libs for Linux (gcc/g++/ld)
-		// TODO: link task for GUI
 		//
+		{
+			"label": "link: gui executable",
+			"detail": "Link GUI executable from object files",
+			"linux": {
+				"command": "${input:compiler}",
+				"args": [
+					// Linker flags
+					"${input:linkerFixedFlags}",
+					"${input:linkerVariantFlags}",
+					"${input:linkerPlatformFlags}",
+					"${input:linkerConsoleFlags}",
+					// Inputs
+					"${input:intermediateDir}/*.o",
+					// Custom libs
+					"-L${input:buildDir}",
+					"-Wl,-rpath=${input:buildDir}",
+					"-lglfw",
+					"-lvulkan",
+					// Output
+					"--output=${input:buildDir}/${input:defaultProjectName}"
+				]
+			},
+			"windows": {
+				"command": "${input:linker}",
+				"args": [
+					// Linker flags
+					"${input:linkerFixedFlags}",
+					"${input:linkerVariantFlags}",
+					"${input:linkerPlatformFlags}",
+					"${input:linkerConsoleFlags}",
+					// Linker libs
+					"${input:linkerDefaultLibs}",
+					"${input:linkerVariantLibs}",
+					// Custom linker libs
+					//"libname.lib",
+					"/LIBPATH:${input:buildDir}",
+					"/LIBPATH:${input:msvcBoostDir}\\stage\\lib",
+					// Inputs
+					"${input:intermediateDir}\\*.obj",
+					// Outputs
+					// TODO: input variable for linker outputs, it's same for dynamic link
+					"/LTCGOUT:${input:intermediateDir}\\${input:defaultProjectName}.iobj",
+					"/ILK:${input:intermediateDir}\\${input:defaultProjectName}.ilk",
+					"/MANIFESTUAC: \"level='asInvoker'\" \"uiAccess='false'\"",
+					"/ManifestFile:${input:intermediateDir}\\${input:defaultProjectName}.exe.intermediate.manifest",
+					"/PDB:${input:buildDir}\\${input:defaultProjectName}.pdb",
+					"/OUT:${input:buildDir}\\${input:defaultProjectName}.exe"
+				]
+			},
+			"presentation": {
+				"showReuseMessage": true,
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				// "asm: assemble all
+				// "cpp: compile all"
+			]
+		},
 		{
 			"label": "link: console executable",
 			"detail": "Link console executable from object files",
@@ -592,32 +654,9 @@
 					// Custom libs
 					"-L${input:buildDir}",
 					"-Wl,-rpath=${input:buildDir}",
-					"-lapt-pkg",
-					"-pthread",
-					"-lrpm",
-					"-lalpm",
 					// Output
 					"--output=${input:buildDir}/${input:defaultProjectName}"
-				],
-				// "command": "${input:linker}",
-				// "args": [
-				// 	// Inputs
-				// 	"${input:intermediateDir}/*.o",
-				// 	// Linker flags
-				// 	"${input:linkerFixedFlags}",
-				// 	"${input:linkerVariantFlags}",
-				// 	"${input:linkerPlatformFlags}",
-				// 	"${input:linkerConsoleFlags}",
-				// 	// Linker libs
-				// 	"${input:linkerDefaultLibs}",
-				// 	"${input:linkerVariantLibs}",
-				// 	// Custom libs
-				// 	"-L${input:buildDir}",
-				// 	"-rpath=${input:buildDir}",
-				// 	//"-l:libname.so",
-				// 	// Output
-				// 	"--output=${input:buildDir}/${input:defaultProjectName}"
-				// ]
+				]
 			},
 			"windows": {
 				"command": "${input:linker}",
@@ -678,25 +717,6 @@
 					// Output
 					"--output=${input:buildDir}/${input:defaultProjectName}.so"
 				]
-				// "command": "${input:linker}",
-				// "args": [
-				// 	// Inputs
-				// 	"${input:intermediateDir}/*.o",
-				// 	// Linker flags
-				// 	"${input:linkerFixedFlags}",
-				// 	"${input:linkerVariantFlags}",
-				// 	"${input:linkerPlatformFlags}",
-				// 	"${input:linkerDynamicFlags}",
-				// 	// Linker libs
-				// 	"${input:linkerDefaultLibs}",
-				// 	"${input:linkerVariantLibs}",
-				// 	// Custom libs
-				// 	"-L${input:buildDir}",
-				// 	"-rpath=${input:buildDir}",
-				// 	//"-l:libname.so",
-				// 	// Output
-				// 	"--output=${input:buildDir}/${input:defaultProjectName}"
-				// ]
 			},
 			"windows": {
 				"command": "${input:linker}",
@@ -790,11 +810,30 @@
 		// Build tasks
 		//
 		{
+			"label": "project: build gui executable",
+			"detail": "Compile and link GUI executable",
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"asm: assemble all",
+				"cpp: compile all",
+				"link: gui executable"
+			]
+		},
+		{
 			"label": "project: build console executable",
 			"detail": "Compile and link console executable",
 			"group": {
 				"kind": "build",
-				"isDefault": true
+				"isDefault": false
 			},
 			"runOptions": {
 				"instanceLimit": 1,
@@ -822,7 +861,7 @@
 			},
 			"dependsOrder": "sequence",
 			"dependsOn": [
-				// "asm: assemble all",
+				"asm: assemble all",
 				"cpp: compile all",
 				"link: dynamic library"
 			]

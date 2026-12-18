@@ -11,11 +11,25 @@
  * @brief program entry point
  */
 
-#include "pch.hpp" // Precompiled header
+#include "pch.hpp"       // Precompiled header
 
-#include "log.hpp" // log_warning
+#include "exception.hpp" // vkException
+#include "log.hpp"       // log_warning
+#include "window.hpp"    // Window
 using namespace asmcpp;
 
 int main(/* int argc, char* argv[] */) {
+	Window* window = nullptr;
+
+	try {
+		window = new Window(300, 200, "Vulkan");
+		window->Run();
+	} catch (const std::runtime_error& re) {
+		std::cerr << re.what() << std::endl;
+	} catch (const vkException& ex) {
+		std::cerr << ex.message() << std::endl;
+	}
+
+	delete window;
 	return 0;
 }

@@ -21,19 +21,25 @@
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
-#include <pwd.h>           // log.cpp
-#include <unistd.h>        // log.cpp (getpwuid), software.cpp (access)
+#define GLFW_INCLUDE_VULKAN
+#include <GLFW/glfw3.h>                   // window.hpp
+#include <pwd.h>                          // log.cpp
+#include <unistd.h>                       // log.cpp (getpwuid), software.cpp (access)
+#include <vulkan/vk_enum_string_helper.h> // exception.cpp
 
-#include <chrono>          // log.cpp
-#include <cstdlib>         // log.cpp
-#include <ctime>           // log.cpp
-#include <filesystem>      // log.cpp
-#include <fstream>         // log.cpp
-#include <iomanip>         // log.cpp
-#include <iostream>        // log.cpp
-#include <source_location> // log.cpp
-#include <sstream>         // log.cpp
-#include <string>          // log.cpp
+#include <algorithm>                      // window.cpp (std::clamp)
+#include <cassert>                        // window.cpp (assert)
+#include <chrono>                         // log.cpp
+#include <cstdint>                        // window.cpp (UINT32_MAX)
+#include <cstdlib>                        // log.cpp
+#include <ctime>                          // log.cpp
+#include <filesystem>                     // log.cpp
+#include <fstream>                        // log.cpp
+#include <iomanip>                        // log.cpp
+#include <iostream>                       // log.cpp
+#include <source_location>                // log.cpp
+#include <sstream>                        // log.cpp
+#include <string>                         // log.cpp
 
 #pragma GCC diagnostic pop
 

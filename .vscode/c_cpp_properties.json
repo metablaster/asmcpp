@@ -75,7 +75,7 @@
 		"g++GuiFlags": "'-fPIE'",
 		"g++DynamicFlags": "'-fPIC' '-fvisibility=hidden' '-fvisibility-inlines-hidden'",
 		"g++StaticFlags": "",
-		"g++TargetFlags": "${g++ConsoleFlags}",
+		"g++TargetFlags": "${g++GuiFlags}",
 		"g++OutputFlags": "'-fmodule-mapper=|@g++-mapper-server -r'${workspaceFolder}/intermediate/${debugConfiguration}${platformX64}",
 		// g++ compiler defines
 		"g++FixedDefines": "",
@@ -85,7 +85,7 @@
 		"g++GuiDefines": "",
 		"g++DynamicDefines": "",
 		"g++StaticDefines": "",
-		"g++TargetDefines": "${g++ConsoleDefines}",
+		"g++TargetDefines": "${g++GuiDefines}",
 		"g++CustomDefines": "'-D BOOST_ALL_DYN_LINK'",
 		// g++ linker options
 		"g++LinkFixedFlags": "",
@@ -139,7 +139,7 @@
 		"msvcGuiFlags": "",
 		"msvcDynamicFlags": "",
 		"msvcStaticFlags": "",
-		"msvcTargetFlags": "${msvcConsoleFlags}",
+		"msvcTargetFlags": "${msvcGuiFlags}",
 		"msvcOutputFlags": "\"/Fd${intellisenseDir}\\vc143.pdb\" \"/ifcOutput ${intellisenseDir}\"",
 		// MSVC compiler defines
 		// TODO: If using UNICODE define \"/D _UNICODE\" \"/D UNICODE\"
@@ -150,7 +150,7 @@
 		"msvcGuiDefines": "\"/D _WINDOWS\"",
 		"msvcDynamicDefines": "\"/D _USRDLL\" \"/D _WINDLL\" \"/D _WINDOWS\"",
 		"msvcStaticDefines": "\"/D _LIB\"",
-		"msvcTargetDefines": "${msvcConsoleDefines}",
+		"msvcTargetDefines": "${msvcGuiDefines}",
 		"msvcCustomDefines": "\"/D BOOST_ALL_DYN_LINK\"",
 		// MSVC boost directory
 		"msvcBoostDir": "${userHome}\\dev\\Libraries\\boost_1_81_0",
@@ -182,7 +182,8 @@
 			"name": "Linux-Debug-64",
 			"compilerPath": "${g++Compiler}",
 			"compilerArgs": [
-				// HACK: -fmodules works but should be -fmodules-ts, it also breaks intellisense of regular files
+				// ISSUE: https://github.com/microsoft/vscode-cpptools/issues/6302
+				// -fmodules works but should be -fmodules-ts, it also breaks intellisense of regular files
 				"-fmodules-ts"
 			],
 			// "compileCommands": "${workspaceFolder}/build/compile_commands.json",
@@ -264,7 +265,9 @@
 			"browse": {
 				"path": [
 					"${includeDir}",
-					"${sourceDir}"
+					"${sourceDir}",
+					"/usr/include/GLFW",
+					"/usr/include/vulkan"
 				],
 				"limitSymbolsToIncludedHeaders": true,
 				"databaseFilename": "${intellisenseDir}/${debugConfiguration}${platformX64}/browse.g++.db"
@@ -352,7 +355,9 @@
 			"browse": {
 				"path": [
 					"${includeDir}",
-					"${sourceDir}"
+					"${sourceDir}",
+					"/usr/include/GLFW",
+					"/usr/include/vulkan"
 				],
 				"limitSymbolsToIncludedHeaders": true,
 				"databaseFilename": "${intellisenseDir}/${releaseConfiguration}${platformX64}/browse.g++.db"
